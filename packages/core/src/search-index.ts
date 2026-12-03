@@ -27,19 +27,40 @@ const hasAttribute = (node: Element, name: string): boolean => {
 const skippedTags: ReadonlySet<string> = new Set(["script", "style", "template", "noscript"]);
 const inlineTags: ReadonlySet<string> = new Set(["a", "abbr", "b", "code", "em", "i", "kbd", "mark", "s", "small", "span", "strong", "sub", "sup", "u"]);
 
-const findSearchRoot = (node: Root | Element): Element | undefined => {
+const findElement = (node: Root | Element, test: (element: Element) => boolean): Element | undefined => {
   for (const child of node.children) {
     if (child.type !== "element") continue;
-    if (hasAttribute(child, searchAttribute)) return child;
-    const found = findSearchRoot(child);
+    if (test(child)) return child;
+    const found = findElement(child, test);
     if (found !== undefined) return found;
   }
   return undefined;
 };
 
+const withoutIgnored = (node: Element): Element => ({
+  ...node,
+  children: node.children.flatMap((child): ElementContent[] => {
+    if (child.type !== "element") return [child];
+    return skippedTags.has(child.tagName) || hasAttribute(child, searchIgnoreAttribute) ? [] : [withoutIgnored(child)];
+  }),
+});
+
+export interface PageContentOptions {
+  /** For a page without `data-search`, gives its `<main>`, or its `<body>` when it has no `<main>`. */
+  readonly fallback?: boolean;
+}
+
+/** The content of a page: the element with `data-search`, without its `script`, `style`, `template` and `noscript` elements, and without the elements with `data-search-ignore`. */
+export const pageContent = (html: string, { fallback = false }: PageContentOptions = {}): Element | undefined => {
+  const tree = fromHtml(html);
+  const marked = findElement(tree, (node) => hasAttribute(node, searchAttribute));
+  const root = marked ?? (fallback ? (findElement(tree, (node) => node.tagName === "main") ?? findElement(tree, (node) => node.tagName === "body")) : undefined);
+  return root === undefined ? undefined : withoutIgnored(root);
+};
+
 const textOf = (node: RootContent | ElementContent): string => {
   if (node.type === "text") return node.value;
-  if (node.type !== "element" || skippedTags.has(node.tagName) || hasAttribute(node, searchIgnoreAttribute)) return "";
+  if (node.type !== "element") return "";
   const text = node.children.map(textOf).join("");
   return inlineTags.has(node.tagName) ? text : ` ${text} `;
 };
@@ -48,13 +69,13 @@ const clean = (text: string): string => text.replace(/\s+/g, " ").trim();
 
 /** The text of the content that a page marks with `data-search`, without the parts that it marks with `data-search-ignore`. */
 export const searchText = (html: string): string => {
-  const root = findSearchRoot(fromHtml(html));
+  const root = pageContent(html);
   return root === undefined ? "" : clean(textOf(root));
 };
 
 /** Splits the content of a page into one section for each heading with an id, and its first heading, as the reader finds them: the title of the heading, the titles of the headings above it, and the text under it. */
 export const pageSections = (page: IndexedPage): SearchSection[] => {
-  const root = findSearchRoot(fromHtml(page.html));
+  const root = pageContent(page.html);
   if (root === undefined) return [];
   const sections: { anchor: string | undefined; titles: string[]; text: string[] }[] = [];
   let parents: string[] = [];
@@ -65,7 +86,7 @@ export const pageSections = (page: IndexedPage): SearchSection[] => {
       sections.at(-1)?.text.push(node.value);
       return;
     }
-    if (node.type !== "element" || skippedTags.has(node.tagName) || hasAttribute(node, searchIgnoreAttribute)) return;
+    if (node.type !== "element") return;
     const level = headingLevel(node);
     const id = node.properties["id"];
     if (level !== undefined && (first || (typeof id === "string" && !anchors.has(id)))) {

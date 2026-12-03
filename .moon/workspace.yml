@@ -1,5 +1,6 @@
 projects:
   workspace: "."
+  acidcat: "packages/acidcat"
   core: "packages/core"
   vaporpress: "packages/vaporpress"
 

@@ -47,6 +47,14 @@ export default hello;
 
 A handler that returns `undefined` gives the request to the next route that matches. So a route such as `/*` can answer only some requests, for example the requests with `Accept: text/markdown`.
 
+### The content of a page
+
+`pageContent(html, options)` of `vaporpress/vite` gives the content of a page as a [hast](https://github.com/syntax-tree/hast) element, from the `html` of a rendered page. The search indexes the same content.
+
+- The content is the element with the attribute `data-search`.
+- It has no `script`, `style`, `template` and `noscript` elements, and no element with the attribute `data-search-ignore`.
+- A page without `data-search` has no content: `pageContent` gives `undefined`, and the search leaves the page out. With `{ fallback: true }`, it gives the `<main>` element of the page instead, or the `<body>` element when the page has no `<main>`.
+
 ## The worker environment
 
 When a plugin has a route, the framework adds a third Vite environment, `worker`. Its entry imports the module of each route, and gives a web-standard fetch handler. The entry uses only web APIs, such as `Request`, `Response` and `URLPattern`, so it runs in Node and in a worker runtime.
@@ -68,4 +76,4 @@ An adapter is a plugin whose `vite` field adds a Vite plugin. A `buildApp` hook 
 
 ## Default plugins
 
-`createVaporpress(defaults)` of `@vaporpress/core/vite` gives a `vaporpress` function whose plugins start with `defaults`. A site turns a default plugin off with `disablePlugins: [name]`. A name that is not the name of a default plugin is an error. The `vaporpress` package is `createVaporpress` with its default plugins. The `vaporpress` function of `@vaporpress/core` has no default plugin.
+`createVaporpress(defaults)` of `@vaporpress/core/vite` gives a `vaporpress` function whose plugins start with `defaults`. A site turns a default plugin off with `disablePlugins: [name]`. A name that is not the name of a default plugin is an error. A plugin in `plugins` with the name of a default plugin replaces it, so a site gives options to a default plugin with a new instance of it. The `vaporpress` package is `createVaporpress` with its default plugins. The `vaporpress` function of `@vaporpress/core` has no default plugin.

@@ -10,6 +10,7 @@ The `vaporpress` package is [`@vaporpress/core`](../core/README.md) with the def
 - A static HTML file for each page, which hydrates in the browser.
 - Page changes in the browser, with no new document, and the pages of the links in view loaded ahead.
 - Plugins that write files from the built pages, add server routes and run code in the page.
+- The pages of the site for agents, over WebMCP, MCP and HTTP. See [Agents](#agents).
 
 ## Install
 
@@ -260,10 +261,24 @@ A plugin adds to the build, to the dev server and to the page: files from the bu
 export default defineConfig({ plugins: vaporpress({ app: "src/app.ts", plugins: [myPlugin] }) });
 ```
 
-- The `vaporpress` package turns on its default plugins. It has no default plugin yet. `disablePlugins` turns a default plugin off by its name: `vaporpress({ app: "src/app.ts", disablePlugins: ["name"] })`.
+- The `vaporpress` package turns on its default plugins: [`acidcat`](#agents). `disablePlugins` turns a default plugin off by its name: `vaporpress({ app: "src/app.ts", disablePlugins: ["acidcat"] })`.
+- A plugin of the site with the name of a default plugin replaces that default plugin, for example to give it options.
 - The server routes of the plugins build into a web-standard fetch handler. An adapter packages it for a platform. A site with no server route is a static site.
 
 [The README of `@vaporpress/core`](../core/README.md) tells how to write a plugin and an adapter.
+
+## Agents
+
+The default plugin `acidcat` ([`@vaporpress/acidcat`](../acidcat/README.md)) gives the pages of the site to agents, with no configuration:
+
+- The capabilities `site.pages.list`, `site.pages.read` and `site.pages.search`, over WebMCP in the page, over MCP at `/mcp`, and over HTTP at `/api/capabilities/<id>`.
+- The discovery files: `/.well-known/api-catalog`, `/.well-known/ai-catalog.json` and `/.well-known/mcp/server-card.json`.
+- The Markdown of a page for a request with `Accept: text/markdown`.
+- At build time, the Markdown of each page at `<path>/index.md`, `/llms.txt`, `/llms-full.txt` and `/content.json`.
+
+The routes need an adapter. A static host serves only the files and the WebMCP tools.
+
+To add a capability, write a module of capabilities, and give it to the plugin: [A capability of the site](../acidcat/README.md#a-capability-of-the-site) shows the module and the Vite configuration. To turn the plugin off, use `disablePlugins: ["acidcat"]`. The build then has no agent route, no agent file and no agent script.
 
 ## Behaviors
 
@@ -367,6 +382,7 @@ On the first page of a visit, the script of the page does not hold the static HT
 | --- | --- | --- |
 | `vaporpress/vite` | `vaporpress(options)` | The Vite plugins: Markdown pages, Vue in Vapor mode, routes from files, data modules, the dev server and the static build |
 | | `definePlugin(plugin)`, `VaporpressPlugin`, `RouteHandler` | A plugin of the site. See [Plugins](#plugins) |
+| | `acidcat(options)`, `defaultPlugins` | The default plugin for agents, and the list of the default plugins. See [Agents](#agents) |
 | | `inlineScript(file)` | Bundles a module and its imports into one inline `<script>` element, for the head of a page. See [A control that answers before hydration](#a-control-that-answers-before-hydration) |
 | `vaporpress/client` | `defineSite(site)` | The site: `layout`, `title`, `head`, `scrollBehavior` and `enhance({ app, router })` |
 | | `RouterView` | Shows the page of the current route. It is a Vapor component, so the site loads no virtual DOM renderer |
@@ -384,6 +400,7 @@ On the first page of a visit, the script of the page does not hold the static HT
 | | `loadExcerpt(id)`, `sectionHtml(document, id)` | The HTML of the content of a section, with no `id` and no reference to an id, so it can show in another page |
 | | `markText(text, terms)`, `markTerms(html, terms)` | HTML with each match of the terms in `<mark>` |
 | `vaporpress/image` | — | The type of an import with `?image`, for a declaration file of the site |
+| `vaporpress/acidcat` | `defineCapability`, `defineCapabilities`, `agentTarget`, `ok`, `fail` | A capability of the site for agents. See [A capability of the site](../acidcat/README.md#a-capability-of-the-site) |
 | `vaporpress/markdown` | `compileMarkdown(source, file, options)`, `githubSlug`, `hastText`, `defineHastPlugin`, `defineMdastPlugin` | The Markdown compiler, for tools that need the page of a file outside the build, such as a search index |
 
 `vaporpress` options:
@@ -403,7 +420,7 @@ On the first page of a visit, the script of the page does not hold the static HT
 | `images` | `{}` | The widths and the quality of the image service, or `false` to keep each image as it is. See [Images](#images) |
 | `afterBuild(outDir)` | none | Runs after the build has written every page, for example to write more files |
 | `vue` | — | Options for `@vitejs/plugin-vue` |
-| `plugins` | none | The plugins of the site. They come after the default plugins. See [Plugins](#plugins) |
+| `plugins` | none | The plugins of the site. They come after the default plugins. A plugin with the name of a default plugin replaces it. See [Plugins](#plugins) |
 | `disablePlugins` | none | The names of the default plugins to turn off |
 | `alwaysRenderSlots` | none | The names of the components that render each slot that they get, each time that they render, such as the panels of tabs that keep a hidden panel in the HTML. The lean chunk of a page leaves out the static HTML of the slots that the page gives them. See [The lean chunk of the first page](#the-lean-chunk-of-the-first-page) |
 
@@ -417,5 +434,5 @@ When a plugin adds server routes, the site also needs an adapter for its platfor
 
 ## Roadmap
 
-- Built-in features: the Markdown of each page and `llms.txt`, social cards, and the subsets of the font faces.
+- Built-in features: social cards, and the subsets of the font faces.
 - A skill that gives the checklist of the verification loop for a site.

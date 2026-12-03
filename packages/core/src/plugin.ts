@@ -56,7 +56,7 @@ export const definePlugin = (plugin: VaporpressPlugin): VaporpressPlugin => plug
 export const selectPlugins = (defaults: readonly VaporpressPlugin[], plugins: readonly VaporpressPlugin[], disabled: readonly string[]): readonly VaporpressPlugin[] => {
   const unknown = disabled.filter((name) => !defaults.some((plugin) => plugin.name === name));
   if (unknown.length > 0) throw new Error(`disablePlugins names no default plugin: ${unknown.join(", ")}.`);
-  const selected = [...defaults.filter((plugin) => !disabled.includes(plugin.name)), ...plugins];
+  const selected = [...defaults.filter((plugin) => !disabled.includes(plugin.name) && !plugins.some((own) => own.name === plugin.name)), ...plugins];
   const names = selected.map((plugin) => plugin.name);
   const twice = names.find((name, index) => names.indexOf(name) !== index);
   if (twice !== undefined) throw new Error(`Two plugins have the name ${twice}.`);

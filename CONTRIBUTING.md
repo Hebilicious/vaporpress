@@ -17,6 +17,7 @@ moon run verify
 | Path | Content |
 | --- | --- |
 | `packages/core/` | `@vaporpress/core`: the framework, its tests and the fixture sites that the tests build |
+| `packages/acidcat/` | `@vaporpress/acidcat`: the default plugin that gives the pages to agents with AcidCat, its test and its fixture site |
 | `packages/vaporpress/` | `vaporpress`: `@vaporpress/core` with the default plugins, and its test |
 | `patches/` | The patches of Vue that `patchedDependencies` in `pnpm-workspace.yaml` applies. [Patched dependencies](packages/vaporpress/README.md#patched-dependencies) tells why |
 | `scripts/` | The checks of the repository that are not a package |
@@ -29,6 +30,7 @@ moon run verify
 - `moon run typecheck`: the type check of `scripts/`.
 - `moon run core:typecheck`: the type check of the framework and its tests.
 - `moon run core:test`: the tests of the framework. The browser tests run in a headless Chromium, which `moon run core:browser` installs.
+- `moon run acidcat:typecheck` and `moon run acidcat:test`: the type check and the tests of `@vaporpress/acidcat`. The browser test uses the Chromium of `moon run core:browser`.
 - `moon run vaporpress:typecheck` and `moon run vaporpress:test`: the type check and the test of the `vaporpress` package.
 
 CI runs `moon run verify` on each pull request and on each push to `main`.
@@ -48,7 +50,13 @@ CI runs `moon run verify` on each pull request and on each push to `main`.
 - `plugins.test.ts`: builds `test/plugin-fixture/`, a site whose `vaporpress` function has two default plugins, and that turns one of them off. It checks the file that a plugin writes from the rendered pages, that the plugin that the site turns off writes no file, that `worker.js` answers a route, gives 404 for other paths and exports the patterns of the routes, and in Chromium that the `enhance` module of the plugin runs on the first page and after a page change.
 - `plugins-dev.test.ts`: the dev server of `test/plugin-fixture/` answers a route through the module runner of `worker`, serves the file of the plugin, and runs its `enhance` module.
 
-`moon run core:typecheck` type-checks the sources and the tests. `moon run vaporpress:test` checks that `disablePlugins` accepts only the names of the default plugins of the package.
+`moon run acidcat:test` runs `packages/acidcat/test/site.test.ts`. It builds `test/fixture/` three times, with the Vite modes `production`, `capability` and `off`:
+
+- With no configuration: an MCP client lists the three tools of the pages, reads a page and searches. The HTTP surface lists the pages. The worker gives the discovery files and the Markdown of a page for `Accept: text/markdown`. In Chromium with `--enable-features=WebMCP`, the page registers the three tools.
+- With a capability of the site: an MCP client calls it.
+- With the plugin turned off: the build has no `worker` environment, no agent file and no script that uses `modelContext`.
+
+`moon run core:typecheck` type-checks the sources and the tests. `moon run vaporpress:test` checks that the default plugins are `acidcat`, and that `disablePlugins` accepts only the names of the default plugins of the package.
 
 ## Design
 
@@ -81,6 +89,16 @@ The routes are the routes of `vue-router/unplugin`: each page is a dynamic impor
 **Rejected: a vaporpress plugin is a Vite plugin with an `api.vaporpress` object.** The framework sees the Vite plugins only in `configResolved`, after the `config` hook must declare the `worker` environment. So the framework must walk the raw, nested and async `plugins` list of the Vite configuration to know if a route exists, and a site turns a default plugin off by a filter on an array of Vite plugins. The code fights the order of the hooks of Vite.
 
 **Chosen: the worker routes are a third environment of Vite, with a web-standard fetch handler.** The Environment API builds and runs each environment with its own conditions and its own module graph. The build turns code splitting off for `worker`, so `worker.js` is one file with no import, and an adapter takes it as it is. The dev server runs the same entry through the module runner, with hot updates.
+
+**Chosen: a plugin of the site replaces the default plugin with the same name.** A default plugin that needs options, such as the capabilities of `acidcat`, gets them from a new instance in `plugins`. `selectPlugins` drops the default with that name. It is one condition, and each plugin keeps its own options type.
+
+**Rejected: an option of `vaporpress` for each default plugin, such as `acidcat: { capabilities }`.** `@vaporpress/core` would have to know the options of each default plugin, or take an untyped map from a name to options.
+
+### Agents
+
+**Chosen: `@vaporpress/acidcat` is one plugin with one catch-all route (`/*`).** The route answers `/mcp`, `/api/*`, the discovery files, and a request for Markdown, and gives every other request to the next route with `undefined`. The capabilities read the pages from the content that `files` computes. `files` writes it to `content.json`, which the page fetches for WebMCP, and keeps it for the virtual module `virtual:vaporpress-acidcat/content`, which the worker bundles. The module of the capabilities of the site comes through the virtual module `virtual:vaporpress-acidcat/capabilities`, which the worker and the WebMCP chunk both import.
+
+**Rejected: one route for each path, and a context that fetches `content.json` at run time.** It gives the same behavior with more routes, and the worker needs a way to read the static files, such as the `ASSETS` binding of Cloudflare.
 
 ### Page changes
 

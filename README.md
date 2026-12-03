@@ -9,11 +9,13 @@ A framework for documentation sites:
 - Page changes with no new document.
 - A site owns its layout, its homepage, its components and its styles, and imports the parts of the framework that it needs.
 - [Plugins](packages/vaporpress/README.md#plugins).
+- [The pages of the site for agents](packages/vaporpress/README.md#agents).
 
 | Package | Content |
 | --- | --- |
 | [`vaporpress`](packages/vaporpress/README.md) | The package that a site installs: `@vaporpress/core` with the default plugins turned on. Its README tells how to use vaporpress |
 | [`@vaporpress/core`](packages/core/README.md) | The framework with no default plugin. Its README tells how to write a plugin and an adapter |
+| [`@vaporpress/acidcat`](packages/acidcat/README.md) | The default plugin that gives the pages of a site to agents |
 
 The packages are private, and they are not on npm yet.
 
