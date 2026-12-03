@@ -135,7 +135,10 @@ Add `dist/` and `.cloudflare/` to `.gitignore`. The build keeps its caches of im
 - Write plain links: `<a href="/guide/">` and Markdown links change the page with no new document.
 - A component in Markdown is an HTML tag, with a blank line around the Markdown inside it. [Markdown pages](https://github.com/Hebilicious/vaporpress/blob/vaporpress@0.1.0/packages/vaporpress/README.md#markdown-pages) tells the rules.
 - For highlighted code, give a highlighter, such as Shiki, to `markdown.highlight`.
-- Content that comes from other files, such as the README files of a repository, comes in through `extraPages` or `markdown.transformSource`. Do not copy it into `pages/`.
+- Content that comes from other files, such as the README files of a repository, comes in through `extraPages` and `markdown.transformSource`. Do not copy it into `pages/`:
+  - `extraPages: () => [{ path: "/guide", file: "/abs/repo/README.md" }]`. Write `path` with no slash at the end: `/guide/` gives the route `/guide//`. `file` is an absolute path.
+  - Such a file has no frontmatter, so its page has no description, and `siteFiles({ strict: true })` fails. `transformSource(source, file)` gets the absolute path of the file. For each of these files, put frontmatter with `title` and `description` before the source, for example a description from the first paragraph.
+  - A relative link between these files, such as `[Install](packages/tool/README.md#install)`, leads to a file that the site does not serve. Rewrite it in `transformSource` to the path of its page, and a link to another file of the repository, such as `LICENSE`, to its URL on the Git host. Leave the code blocks and the inline code as they are.
 - An icon and other HTML of every page go in `headHtml`.
 
 ## 4. Search
