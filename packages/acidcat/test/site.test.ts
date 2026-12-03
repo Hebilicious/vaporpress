@@ -89,6 +89,10 @@ describe("a site with the default plugin and no configuration", () => {
     assert.equal(await plain?.text(), "# Actual heading\n\n> A page whose layout marks no content.\n\nA paragraph with **bold** text.\n\n## Second heading\n\nThe end of the page.\n");
   });
 
+  test("llms.txt of the site links the MCP server and the HTTP API", async () => {
+    assert.match(await readFile(join(fixture, "dist/production/llms.txt"), "utf8"), /\n## For agents\n\n- \[MCP server\]\(\/mcp\): .*\n- \[HTTP API\]\(\/api\/capabilities\)/);
+  });
+
   test("a browser with WebMCP gets the three tools of the pages", async (t) => {
     const files = await serve(join(fixture, "dist/production"));
     t.after(() => files.server.close());
@@ -121,7 +125,6 @@ test("a site that turns the plugin off has no agent route, no agent file and no 
   assert.equal(off?.hasWorker, false);
   const dist = join(fixture, "dist/off");
   await assert.rejects(access(join(dist, "content.json")));
-  await assert.rejects(access(join(dist, "llms.txt")));
   const scripts = async (folder: string): Promise<string[]> => {
     const assets = join(fixture, folder, "assets");
     return Promise.all((await readdir(assets)).filter((file) => file.endsWith(".js")).map((file) => readFile(join(assets, file), "utf8")));

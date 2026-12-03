@@ -16,7 +16,7 @@ moon run verify
 
 | Path | Content |
 | --- | --- |
-| `packages/core/` | `@vaporpress/core`: the framework, its tests and the fixture sites that the tests build |
+| `packages/core/` | `@vaporpress/core`: the framework, the default plugin `site-files` (`src/site-files.ts`, and `src/site-head.ts` for the head), the Markdown of a page (`src/page-markdown.ts`), its tests and the fixture sites that the tests build |
 | `packages/acidcat/` | `@vaporpress/acidcat`: the default plugin that gives the pages to agents with AcidCat, its test and its fixture site |
 | `packages/cloudflare/` | `@vaporpress/cloudflare`: the adapter for Cloudflare Workers, its test and the fixture site that the test builds |
 | `packages/vaporpress/` | `vaporpress`: `@vaporpress/core` with the default plugins, and its test |
@@ -38,7 +38,7 @@ moon run verify
 - `moon run acidcat:typecheck` and `moon run acidcat:test`: the type check and the tests of `@vaporpress/acidcat`. The browser test uses the Chromium of `moon run core:browser`.
 - `moon run vaporpress:typecheck` and `moon run vaporpress:test`: the type check and the test of the `vaporpress` package.
 - `moon run cloudflare:typecheck` and `moon run cloudflare:test`: the type check and the test of the Cloudflare adapter. The test needs no Cloudflare account: `cf` and Miniflare come from the catalog, and Miniflare downloads workerd when pnpm installs it.
-- `moon run npm-install`: the check of the npm packages as npm receives them. `moon run :build` compiles each package into its `dist/`. Then the check packs the four packages with `pnpm pack`, installs the tarballs into a new site in `.out/npm-install/`, type-checks the site, starts the dev server of Vite, and builds the site with `vite build`. The site installs a later Vite than the catalog, so the dev server fails when a package uses a second copy of Vite. The site uses `vaporpress/vite`, `vaporpress/client`, `vaporpress/data` in a data module, `vaporpress/image` with an import of `?image`, and the Cloudflare adapter. The check reads the page and `llms.txt` of `acidcat` from the dev server, then a page, `llms.txt` and the Worker of the adapter from the build. It fails when a tarball misses a file that the site needs.
+- `moon run npm-install`: the check of the npm packages as npm receives them. `moon run :build` compiles each package into its `dist/`. Then the check packs the four packages with `pnpm pack`, installs the tarballs into a new site in `.out/npm-install/`, type-checks the site, starts the dev server of Vite, and builds the site with `vite build`. The site installs a later Vite than the catalog, so the dev server fails when a package uses a second copy of Vite. The site uses `vaporpress/vite`, `vaporpress/client`, `vaporpress/data` in a data module, `vaporpress/image` with an import of `?image`, the option `site`, and the Cloudflare adapter. The check reads the page and `llms.txt` from the dev server, then a page with its `og:image`, `llms.txt`, `sitemap-0.xml`, the social card of the homepage and the Worker of the adapter from the build. It fails when a tarball misses a file that the site needs.
 
 CI runs `moon run verify` on each pull request and on each push to `main`.
 
@@ -54,16 +54,18 @@ CI runs `moon run verify` on each pull request and on each push to `main`.
   - In Chromium, it checks that the search finds a section under its headings, marks the words that match, gives the excerpt of the section, and goes to a result with no new document.
   - In Chromium, it checks that hydration changes no element of the DOM and logs no mismatch, that components respond, that a click changes the page with no new document and updates the head, that a lazy layout renders in the same task as the page that uses it and hydrates with the first page, that a page change loads a new document when the chunk of its page or of its layout does not load, that the first page keeps its HTML and its links when a chunk of the page does not load, that a prefetch link fetches the chunk of a link in view before the click and the page change takes it from the cache, that the chunk of a link under the pointer loads at once, that the scroll position comes back on Back and on Forward, that a hash goes to its heading, that the skip link moves the focus past the header, that the lean chunk leaves out the slot of a component of `alwaysRenderSlots` and a page change renders it, that a branch of `v-if`, `v-else` or `v-for`, or a slot, that the server did not render shows after hydration and after a page change, that two async components keep the `useId` of the server when their loaders resolve in the reverse order, and that an unknown path shows the 404 page.
 - `dev.test.ts`: the dev server serves a page, a click changes the page, and the search finds a section and its excerpt.
-- `plugins.test.ts`: builds `test/plugin-fixture/`, a site whose `vaporpress` function has two default plugins, and that turns one of them off. It checks the file that a plugin writes from the rendered pages, that the plugin that the site turns off writes no file, that `worker.js` answers a route, gives 404 for other paths, that the build writes the patterns of the routes into `routes.json`, and in Chromium that the `enhance` module of the plugin runs on the first page and after a page change.
-- `plugins-dev.test.ts`: the dev server of `test/plugin-fixture/` answers a route through the module runner of `worker`, serves the file of the plugin, and runs its `enhance` module.
+- `plugins.test.ts`: builds `test/plugin-fixture/`, a site whose `vaporpress` function has three default plugins, `fixture`, `fixture-off` and `site-files`, and that turns `fixture-off` off. It builds the fixture with the Vite modes `production`, `custom`, `strict` and `off`, one after the other, into `dist/<mode>/`.
+  - It checks the file that a plugin writes from the rendered pages, that the plugin that the site turns off writes no file, that `worker.js` answers a route, gives 404 for other paths, that the build writes the patterns of the routes into `routes.json`, and in Chromium that the `enhance` module of the plugin runs on the first page and after a page change.
+  - For `site-files`: the sitemap and `robots.txt` with `site`, the `robots.txt` of `public-custom/` in its place (`custom`), the head tags of each page, the `og:type` of the site in place of the tag of the plugin, the `image` of the frontmatter, the head tags after a page change in Chromium, the size of a social card and the card of the template of the site (`custom`), `llms.txt`, `llms-full.txt` and the Markdown of a page, the cards of eight pages from one template on an empty cache (`custom`, the pages of `extra/same-card.md`), the warning for a page with no description, the failure of a `strict` build with no `site`, and no file and no head tag with the plugin turned off (`off`).
+- `plugins-dev.test.ts`: the dev server of `test/plugin-fixture/` answers a route through the module runner of `worker`, serves the file of the plugin and the `robots.txt` of `site-files`, with its `Content-Type`, also for `HEAD`, runs its `enhance` module, and adds the canonical link of `site-files` to the head.
 
-`moon run acidcat:test` runs `packages/acidcat/test/site.test.ts`. It builds `test/fixture/` three times, with the Vite modes `production`, `capability` and `off`:
+`moon run acidcat:test` runs `packages/acidcat/test/site.test.ts`. It builds `test/fixture/`, a site whose default plugins are `acidcat` and `site-files`, three times, with the Vite modes `production`, `capability` and `off`:
 
-- With no configuration: an MCP client lists the three tools of the pages, reads a page and searches. The HTTP surface lists the pages. The worker gives the discovery files and the Markdown of a page for `Accept: text/markdown`. In Chromium with `--enable-features=WebMCP`, the page registers the three tools.
+- With no configuration: an MCP client lists the three tools of the pages, reads a page and searches. The HTTP surface lists the pages. The worker gives the discovery files and the Markdown of a page for `Accept: text/markdown`. `llms.txt` links the MCP server and the HTTP API. In Chromium with `--enable-features=WebMCP`, the page registers the three tools.
 - With a capability of the site: an MCP client calls it.
-- With the plugin turned off: the build has no `worker` environment, no agent file and no script that uses `modelContext`.
+- With the plugin turned off: the build has no `worker` environment, no `content.json` and no script that uses `modelContext`.
 
-`moon run core:typecheck` type-checks the sources and the tests. `moon run vaporpress:test` checks that the default plugins are `acidcat`, and that `disablePlugins` accepts only the names of the default plugins of the package.
+`moon run core:typecheck` type-checks the sources and the tests. `moon run vaporpress:test` checks that the default plugins are `acidcat` and `site-files`, and that `disablePlugins` accepts only the names of the default plugins of the package.
 
 `moon run cloudflare:test` runs `packages/cloudflare/test/cloudflare.test.ts`. It builds `test/fixture/`, a site of `vaporpress` with its default plugin `acidcat`, one more worker route and the adapter, and checks that:
 
@@ -117,6 +119,20 @@ The routes are the routes of `vue-router/unplugin`: each page is a dynamic impor
 **Chosen: `@vaporpress/acidcat` is one plugin with one catch-all route (`/*`).** The route answers `/mcp`, `/api/*`, the discovery files, and a request for Markdown, and gives every other request to the next route with `undefined`. The capabilities read the pages from the content that `files` computes. `files` writes it to `content.json`, which the page fetches for WebMCP, and keeps it for the virtual module `virtual:vaporpress-acidcat/content`, which the worker bundles. The module of the capabilities of the site comes through the virtual module `virtual:vaporpress-acidcat/capabilities`, which the worker and the WebMCP chunk both import.
 
 **Rejected: one route for each path, and a context that fetches `content.json` at run time.** It gives the same behavior with more routes, and the worker needs a way to read the static files, such as the `ASSETS` binding of Cloudflare.
+
+### Site files
+
+**Chosen: one default plugin, `site-files`, in `@vaporpress/core`, with a new plugin field `head`.** The field names a module whose default export adds elements to the head of a page. `virtual:vaporpress/app` imports the `head` module of each plugin, and gives the site a `head(page)` that calls `head(page)` of the site, then each plugin with the elements so far. So the server writes the tags into each HTML file, and the browser updates them after a page change, with the code of the head that exists. Core gives the option `site` of `vaporpress` to the head module of each plugin, in its third argument. The files come from `files(context)`, as for any plugin, so the dev server serves them too. The check of the head reads `head` of each rendered page.
+
+**Rejected: the plugin changes the HTML files after the render, and an `enhance` module changes the head in the browser.** The same tags then come from two pieces of code, one for the server and one for the browser, and the tags of the browser must find and replace the tags of the server.
+
+**Chosen: the public URL is the option `site` of `vaporpress`.** Core gives it to every plugin, in the context of `files` and of `head`, so `site-files` and another plugin read the same URL. With the URL as an option of `site-files`, a site would give it again to each other plugin that needs it.
+
+**Chosen: a plugin adds to `llms.txt` with the field `llms`, a Markdown section.** Core collects the section of each plugin into `context.llms` of `files`, and `site-files` writes the sections after the list of the pages. `acidcat` gives the links to its MCP server and its HTTP API this way. A plugin that wrote its own `llms.txt` would replace the file of `site-files`.
+
+**Chosen: `pageMarkdown` in core, converted once for each page.** `site-files` and `acidcat` both need the Markdown of each page. A `WeakMap` keeps the Markdown of each rendered page, so the second plugin gets the same string with no second conversion.
+
+**Chosen: the social cards are PNG files that sharp renders from an SVG.** sharp is a dependency of the image service already, and an SVG template needs no browser. The text of a card uses the fonts of the system. A font file in the package would make each install larger, and a site sets its own font in its template.
 
 ### The Cloudflare adapter
 

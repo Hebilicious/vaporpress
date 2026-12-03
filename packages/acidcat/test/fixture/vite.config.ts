@@ -1,9 +1,9 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
-import { createVaporpress } from "@vaporpress/core/vite";
+import { createVaporpress, siteFiles } from "@vaporpress/core/vite";
 import { acidcat } from "@vaporpress/acidcat";
 
-const vaporpress = createVaporpress([acidcat()]);
+const vaporpress = createVaporpress([acidcat(), siteFiles()]);
 const root = fileURLToPath(new URL(".", import.meta.url));
 
 const builds = {

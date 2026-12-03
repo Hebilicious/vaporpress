@@ -88,7 +88,7 @@ const renderRoutes = async (server: ServerEntry): Promise<readonly RenderedRoute
   return rendered;
 };
 
-const renderedPage = ({ path, page, html }: RenderedRoute): RenderedPage => ({ url: pageUrl(path), page, html, text: searchText(html) });
+const renderedPage = ({ path, page, html, head }: RenderedRoute): RenderedPage => ({ url: pageUrl(path), page, html, head, text: searchText(html) });
 
 export const renderPages = async (server: ServerEntry): Promise<readonly RenderedPage[]> => (await renderRoutes(server)).map(renderedPage);
 
@@ -113,7 +113,8 @@ export const prerender = async (input: PrerenderInput): Promise<readonly Rendere
   const manifest = await readManifest(input.outDir);
   const entryKey = Object.entries(manifest).find(([, chunk]) => chunk.isEntry === true && chunk.name === input.clientEntryName)?.[0];
   if (entryKey === undefined) throw new Error("The manifest has no entry chunk for the client.");
-  const server: unknown = await import(pathToFileURL(input.serverEntry).href);
+  // Node caches a module by its URL, so a second build in the same process needs a new URL to load the new server build.
+  const server: unknown = await import(`${pathToFileURL(input.serverEntry).href}?build=${Date.now()}`);
   if (!isServerEntry(server)) throw new Error("The server build does not export paths and render.");
   const base = "/";
   const entries = await readdir(input.outDir, { withFileTypes: true, recursive: true });

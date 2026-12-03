@@ -1,5 +1,5 @@
 import type { PluginOption } from "vite";
-import type { PageData } from "./page.ts";
+import type { HeadTag, PageData } from "./page.ts";
 
 /** A page that the site renders, as the build and the dev server give it to the plugins. */
 export interface RenderedPage {
@@ -8,14 +8,23 @@ export interface RenderedPage {
   readonly page: PageData;
   /** The HTML that the layout renders for the page, without the head. */
   readonly html: string;
+  /** The title and the elements of the head that change with the page, as HTML. */
+  readonly head: string;
   /** The text of the content that the page marks with `data-search`, as the search indexes it. */
   readonly text: string;
 }
 
-export interface PluginFilesContext {
+export interface PluginContext {
+  /** The public URL of the site, from the option `site` of `vaporpress`, such as `https://docs.example.com`. */
+  readonly site: string | undefined;
+}
+
+export interface PluginFilesContext extends PluginContext {
   /** The folder of the site. */
   readonly root: string;
   readonly pages: readonly RenderedPage[];
+  /** The `llms` sections of the plugins, in the order of the plugins. */
+  readonly llms: readonly string[];
 }
 
 export interface PluginFile {
@@ -40,6 +49,9 @@ export interface RouteContext {
   readonly ctx: unknown;
 }
 
+/** The default export of the `head` module of a plugin. `tags` are the elements that the site and the plugins before it give for the page. The function returns the elements to add. */
+export type PluginHead = (page: PageData, tags: readonly HeadTag[], context: PluginContext) => readonly HeadTag[];
+
 /** Answers a request of a worker route. `undefined` gives the request to the next route that matches. */
 export type RouteHandler = (request: Request, context: RouteContext) => Response | undefined | Promise<Response | undefined>;
 
@@ -48,10 +60,14 @@ export interface VaporpressPlugin {
   readonly name: string;
   /** A module whose default export runs in the page before `enhance` of the site, as `enhance` of `defineSite` does. */
   readonly enhance?: string;
+  /** A module whose default export is a `PluginHead` function. It runs on the server for each page, and in the browser after each page change. */
+  readonly head?: string;
   /** The routes of the `worker` environment. */
   readonly routes?: readonly WorkerRoute[];
   /** The files that the build writes next to the pages, and that the dev server serves. */
   readonly files?: (context: PluginFilesContext) => readonly PluginFile[] | Promise<readonly PluginFile[]>;
+  /** A Markdown section that `llms.txt` of the site adds after the list of the pages, such as `## For agents` with links. */
+  readonly llms?: string;
   readonly vite?: PluginOption;
 }
 
@@ -67,15 +83,26 @@ export const selectPlugins = (defaults: readonly VaporpressPlugin[], plugins: re
   return selected;
 };
 
-export const appModuleCode = (app: string, plugins: readonly VaporpressPlugin[]): string => {
+const imports = (name: string, modules: readonly string[]): string[] => [
+  ...modules.map((module, index) => `import ${name}${index} from ${JSON.stringify(module)};`),
+  `const ${name}s = [${modules.map((_, index) => `${name}${index}`).join(", ")}];`,
+  `if (${name}s.some((${name}) => typeof ${name} !== "function")) throw new Error("The ${name} module of a plugin has no function as its default export.");`,
+];
+
+export const appModuleCode = (app: string, plugins: readonly VaporpressPlugin[], context: PluginContext): string => {
   const enhancers = plugins.flatMap((plugin) => (plugin.enhance === undefined ? [] : [plugin.enhance]));
-  if (enhancers.length === 0) return `export { default } from ${JSON.stringify(app)};`;
+  const heads = plugins.flatMap((plugin) => (plugin.head === undefined ? [] : [plugin.head]));
+  if (enhancers.length === 0 && heads.length === 0) return `export { default } from ${JSON.stringify(app)};`;
   return [
     `import site from ${JSON.stringify(app)};`,
-    ...enhancers.map((module, index) => `import enhance${index} from ${JSON.stringify(module)};`),
-    `const enhancers = [${enhancers.map((_, index) => `enhance${index}`).join(", ")}];`,
-    'if (enhancers.some((enhance) => typeof enhance !== "function")) throw new Error("The enhance module of a plugin has no function as its default export.");',
-    "export default { ...site, enhance: async (context) => { for (const enhance of enhancers) await enhance(context); await site?.enhance?.(context); } };",
+    ...imports("enhance", enhancers),
+    ...imports("head", heads),
+    `const context = ${JSON.stringify(context)};`,
+    "export default {",
+    "  ...site,",
+    "  enhance: async (context) => { for (const enhance of enhances) await enhance(context); await site?.enhance?.(context); },",
+    "  head: (page) => heads.reduce((tags, head) => [...tags, ...head(page, tags, context)], site?.head?.(page) ?? []),",
+    "};",
   ].join("\n");
 };
 
