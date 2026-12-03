@@ -1,40 +1,27 @@
-import type { Element, ElementContent, Nodes } from "hast";
-import { fromHtml } from "hast-util-from-html";
+import type { Element, ElementContent } from "hast";
 import { toMdast } from "hast-util-to-mdast";
 import { gfmToMarkdown } from "mdast-util-gfm";
 import { toMarkdown } from "mdast-util-to-markdown";
+import { pageContent } from "@vaporpress/core/vite";
 import type { PluginFile, RenderedPage } from "@vaporpress/core/vite";
 import { contentPath } from "./app.ts";
 import type { Page, SiteContent } from "./app.ts";
 
-const dropped = new Set(["script", "style", "template", "svg", "canvas", "button", "noscript", "link", "meta"]);
+const dropped = new Set(["svg", "canvas", "button", "link", "meta"]);
 
-const isElement = (node: Nodes | ElementContent): node is Element => node.type === "element";
-
-const find = (node: Nodes, test: (element: Element) => boolean): Element | undefined => {
-  if (isElement(node) && test(node)) return node;
-  if (node.type !== "element" && node.type !== "root") return undefined;
-  for (const child of node.children) {
-    const found = find(child, test);
-    if (found !== undefined) return found;
-  }
-  return undefined;
-};
-
-const isDropped = (node: Element): boolean => dropped.has(node.tagName) || node.properties["ariaHidden"] === "true" || node.properties["dataSearchIgnore"] !== undefined;
+const isDropped = (node: Element): boolean => dropped.has(node.tagName) || node.properties["ariaHidden"] === "true";
 
 const clean = (node: Element): ElementContent[] =>
   node.children.flatMap((child): ElementContent[] => {
     if (child.type === "comment") return [];
-    if (!isElement(child)) return [child];
+    if (child.type !== "element") return [child];
     if (isDropped(child)) return [];
     return [{ ...child, children: clean(child) }];
   });
 
 const pageMarkdown = ({ page, html }: RenderedPage): string => {
-  const root = fromHtml(html, { fragment: true });
-  const content = find(root, (node) => node.properties["dataSearch"] !== undefined) ?? find(root, (node) => node.tagName === "main");
-  const children = content === undefined ? root.children.flatMap((child) => (isElement(child) ? clean({ ...child, tagName: "div" }) : [])) : clean(content);
+  const content = pageContent(html, { fallback: true });
+  const children = content === undefined ? [] : clean(content);
   const body = toMarkdown(toMdast({ type: "element", tagName: "div", properties: {}, children }), { extensions: [gfmToMarkdown()], bullet: "-", rule: "-" }).trim();
   const [first = "", ...rest] = body.split("\n\n");
   const blocks = first.startsWith("# ") ? [first, ...rest] : [`# ${page.title}`, first, ...rest];

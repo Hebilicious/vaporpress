@@ -263,9 +263,6 @@ importers:
       '@vaporpress/core':
         specifier: workspace:*
         version: link:../core
-      hast-util-from-html:
-        specifier: 'catalog:'
-        version: 2.0.3
       hast-util-to-mdast:
         specifier: 'catalog:'
         version: 10.1.4

@@ -27,6 +27,8 @@ export type { BuildFiles } from "./prerender.ts";
 export { definePlugin } from "./plugin.ts";
 export type { PluginFile, PluginFilesContext, RenderedPage, RouteContext, RouteHandler, VaporpressPlugin, WorkerRoute } from "./plugin.ts";
 export { inlineScript } from "./inline-script.ts";
+export { pageContent } from "./search-index.ts";
+export type { PageContentOptions } from "./search-index.ts";
 
 export interface VaporpressOptions extends DocumentOptions {
   /** The folder of the site. The default is the folder where Vite runs. */

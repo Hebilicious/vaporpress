@@ -6,7 +6,6 @@
   "dependencies": {
     "@acid-cat/core-ts": "catalog:",
     "@vaporpress/core": "workspace:*",
-    "hast-util-from-html": "catalog:",
     "hast-util-to-mdast": "catalog:",
     "mdast-util-gfm": "catalog:",
     "mdast-util-to-markdown": "catalog:",

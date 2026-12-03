@@ -48,8 +48,8 @@ The routes need an adapter. [The worker environment](../core/README.md#the-worke
 
 The plugin takes the HTML that the layout renders for each page:
 
-- It uses the element with the attribute `data-search`, as the search does. With no such element, it uses `<main>`, then the whole page.
-- It removes `script`, `style`, `template`, `svg`, `canvas`, `button`, `noscript`, `link` and `meta` elements, each element with `aria-hidden="true"`, and each element with `data-search-ignore`.
+- It uses [the content of the page](../core/README.md#the-content-of-a-page), with the fallback: the element with `data-search`, or `<main>`, or `<body>`.
+- It also removes `svg`, `canvas`, `button`, `link` and `meta` elements, and each element with `aria-hidden="true"`.
 - The Markdown starts with the first `h1` of the page, or with the title of the page. The description of the page follows as a quote.
 
 The 404 page has no Markdown.

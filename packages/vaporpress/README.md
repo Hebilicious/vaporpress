@@ -278,16 +278,7 @@ The default plugin `acidcat` ([`@vaporpress/acidcat`](../acidcat/README.md)) giv
 
 The routes need an adapter. A static host serves only the files and the WebMCP tools.
 
-To add a capability, write a module of capabilities, and give it to the plugin:
-
-```ts
-// vite.config.ts
-import { acidcat, vaporpress } from "vaporpress/vite";
-
-export default defineConfig({ plugins: vaporpress({ app: "src/app.ts", plugins: [acidcat({ capabilities: "src/capabilities.ts" })] }) });
-```
-
-[A capability of the site](../acidcat/README.md#a-capability-of-the-site) shows the module. To turn the plugin off, use `disablePlugins: ["acidcat"]`. The build then has no agent route, no agent file and no agent script.
+To add a capability, write a module of capabilities, and give it to the plugin: [A capability of the site](../acidcat/README.md#a-capability-of-the-site) shows the module and the Vite configuration. To turn the plugin off, use `disablePlugins: ["acidcat"]`. The build then has no agent route, no agent file and no agent script.
 
 ## Behaviors
 

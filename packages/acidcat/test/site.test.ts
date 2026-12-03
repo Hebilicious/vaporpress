@@ -66,6 +66,7 @@ describe("a site with the default plugin and no configuration", () => {
       pages: [
         { path: "/", title: "Fixture", description: "A site that tests the agent plugin." },
         { path: "/guide/", title: "Guide", description: "How to brew tea." },
+        { path: "/plain/", title: "Actual heading", description: "A page whose layout marks no content." },
       ],
     });
   });
@@ -84,6 +85,8 @@ describe("a site with the default plugin and no configuration", () => {
     assert.equal(markdown?.headers.get("Content-Type"), "text/markdown; charset=utf-8");
     assert.equal(await markdown.text(), "# Guide\n\n> How to brew tea.\n\nBrew the tea for three minutes.\n\n## Water\n\nUse water at 80 degrees.\n");
     assert.equal((await get("/guide/", "text/html"))?.status, 404);
+    const plain = await get("/plain/", "text/markdown");
+    assert.equal(await plain?.text(), "# Actual heading\n\n> A page whose layout marks no content.\n\nA paragraph with **bold** text.\n\n## Second heading\n\nThe end of the page.\n");
   });
 
   test("a browser with WebMCP gets the three tools of the pages", async (t) => {
@@ -110,7 +113,7 @@ test("a capability of the site answers over MCP", async () => {
   assert.ok(withCapability);
   const client = await mcpClient(withCapability);
   const result = await client.callTool({ name: "site.hello", arguments: { name: "Ada" } });
-  assert.deepEqual(result.structuredContent, { greeting: "Hello Ada, the site has 2 pages." });
+  assert.deepEqual(result.structuredContent, { greeting: "Hello Ada, the site has 3 pages." });
   await client.close();
 });
 
