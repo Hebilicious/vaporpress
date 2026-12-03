@@ -1,0 +1,108 @@
+# Contributing to vaporpress
+
+This document is for the contributors of vaporpress. [`packages/vaporpress/README.md`](packages/vaporpress/README.md) tells how to use vaporpress in a site.
+
+## Setup
+
+[proto](https://moonrepo.dev/proto) installs Node, pnpm and Moon at the versions in `.prototools`. pnpm installs the dependencies. [Moon](https://moonrepo.dev/moon) runs the checks.
+
+```sh
+proto use
+pnpm install
+moon run verify
+```
+
+## Layout
+
+| Path | Content |
+| --- | --- |
+| `packages/vaporpress/` | The framework, its tests and the fixture site that the tests build |
+| `patches/` | The patches of Vue that `patchedDependencies` in `pnpm-workspace.yaml` applies. [Patched dependencies](packages/vaporpress/README.md#patched-dependencies) tells why |
+| `scripts/` | The checks of the repository that are not a package |
+
+## Checks
+
+`moon run verify` runs every check:
+
+- `moon run lint`: oxlint with type information, and a check that no code turns the type checks off.
+- `moon run typecheck`: the type check of `scripts/`.
+- `moon run vaporpress:typecheck`: the type check of the framework and its tests.
+- `moon run vaporpress:test`: the tests of the framework. The browser tests run in a headless Chromium, which `moon run vaporpress:browser` installs.
+
+CI runs `moon run verify` on each pull request and on each push to `main`.
+
+## Tests
+
+`moon run vaporpress:test` runs `packages/vaporpress/test/`:
+
+- `markdown.test.ts`: the page data, the heading ids and the table of contents, components and `<script setup>` in Markdown, code that Vue does not compile, the highlighter, `transformSource`, and the lean copy of a component, which empties the slots of a component of `alwaysRenderSlots` and keeps the templates that hydration may not meet.
+- `behaviors.test.ts`: in Chromium, the search shortcuts, a slash in a text field and the focus that comes back when a modal closes, a copy button, and the active heading as the page scrolls.
+- `site-definition.test.ts`: the checks of a site definition and of a component, and that `defineLazyLayout` throws in the setup of a component.
+- `site.test.ts`: builds `test/fixture/` and serves `dist/`. `test/fixture/` is a small site that uses each part of the framework.
+  - It checks the HTML, the head and the lean chunk of each page, that the build checks each lazy layout once for each page, the data of a data module, and the search index: its name, its meta element, and the content that it leaves out.
+  - In Chromium, it checks that the search finds a section under its headings, marks the words that match, gives the excerpt of the section, and goes to a result with no new document.
+  - In Chromium, it checks that hydration changes no element of the DOM and logs no mismatch, that components respond, that a click changes the page with no new document and updates the head, that a lazy layout renders in the same task as the page that uses it and hydrates with the first page, that a page change loads a new document when the chunk of its page or of its layout does not load, that the first page keeps its HTML and its links when a chunk of the page does not load, that a prefetch link fetches the chunk of a link in view before the click and the page change takes it from the cache, that the chunk of a link under the pointer loads at once, that the scroll position comes back on Back and on Forward, that a hash goes to its heading, that the skip link moves the focus past the header, that the lean chunk leaves out the slot of a component of `alwaysRenderSlots` and a page change renders it, that a branch of `v-if`, `v-else` or `v-for`, or a slot, that the server did not render shows after hydration and after a page change, that two async components keep the `useId` of the server when their loaders resolve in the reverse order, and that an unknown path shows the 404 page.
+- `dev.test.ts`: the dev server serves a page, a click changes the page, and the search finds a section and its excerpt.
+
+`moon run vaporpress:typecheck` type-checks the sources and the tests.
+
+## Design
+
+The framework follows the page model of VitePress. Each page is a component of one client-side app. The router changes the page in the browser, and the pages of the links in view load ahead. The framework has no islands, no partial hydration and no router that swaps HTML fragments.
+
+### Markdown to a page
+
+**Chosen: Sätteri writes HTML, and the Vue compiler compiles it as the template of a Vapor component.** `compileMarkdown` (`src/markdown.ts`) takes the `<script>` and `<style>` blocks out of the source, and Sätteri parses the rest. Its hast plugins give each heading an id, collect the table of contents, call the highlighter, and put `v-pre` on code. Raw HTML stays as it is, so a component tag such as `<Callout>` reaches the template, and Markdown inside it between blank lines is Markdown. The result is a single-file component: a `<script>` block with the page data, the `<script setup vapor>` block of the page, `<template>` with the HTML, and the styles. `@vitejs/plugin-vue` compiles it like any other component. So the router, the server renderer and hydration treat a Markdown page and a `.vue` page the same way.
+
+**Rejected: Sätteri compiles Markdown to JavaScript (`markdownToJs`), with a Vue JSX runtime.** The output is JSX calls. Vapor has no JSX runtime: the calls would make virtual DOM nodes, and the site would ship the virtual DOM renderer for every page. It would also need a second way to put components in Markdown (MDX), next to the one that `.vue` files use.
+
+### Build and render
+
+**Chosen: one Vite configuration, and a `buildApp` hook.** `vaporpress` returns the Vite plugins: the Markdown plugin, `vue-router/vite` for the routes, `@vitejs/plugin-vue` in Vapor mode, the data plugin, and the core plugin. `vite build` builds the client environment, then the ssr environment. Then the hook renders each route with `renderToString` from Vue 3.6 and writes its HTML file (`src/prerender.ts`). The browser hydrates the page with `createVaporSSRApp`. In development, `vite` serves one HTML document for every page, and the browser renders it with `createVaporApp`. A site adds its own Vite plugins next to these.
+
+**Rejected: a command of its own that drives Vite twice, with its own configuration file (the shape of VitePress).** It gives a second configuration format to learn and to keep in step with Vite, and a site cannot add a Vite plugin to its configuration.
+
+The routes are the routes of `vue-router/unplugin`: each page is a dynamic import, so each page has its own chunk. `extraPages` inserts more routes into its tree. Data that the build reads once comes from `.data.ts` modules: the plugin runs the loader in Node and gives the browser the JSON. A page imports a data module, so the data is in the chunk of the page that needs it. The experimental data loaders of Vue Router (`vue-router/experimental`) load data on each navigation. A documentation site needs no data at run time, so the framework does not use them.
+
+### Page changes
+
+[Page changes](packages/vaporpress/README.md#page-changes) tells what a site gets. The code:
+
+| Part | Code |
+| --- | --- |
+| Prefetch | `src/client/prefetch.ts`. An `IntersectionObserver` finds each link in view. When a link under the pointer, under a finger or with the focus loads its page, the loaded component replaces the loader in the route record |
+| Links | `src/client/links.ts`: one click listener on the document |
+| A failed page change | `router.onError` in `src/client/entry-client.ts` |
+| Head | `src/client/head.ts`. The server marks the elements of the head that change with the page |
+
+**The lean chunk.** The Vapor compiler writes each static part of a template as a string: `template("<p>Static text…", 2)`. The flag 2 says that the template has no dynamic part. While it hydrates, Vapor takes a static template from the DOM when its string is empty, and keeps a copy of it for the next render. So the build emits a second, lean chunk of each page, with the strings of its static templates empty (`src/lean.ts`). The client gives the lean component to the route of the first page, and hydrates it. The rules of [The lean chunk of the first page](packages/vaporpress/README.md#the-lean-chunk-of-the-first-page) tell which templates stay empty. The result is the same as the lean chunks of VitePress, with no change to Vue.
+
+**Chosen for a failed page change: one error handler of the router loads the page as a new document.** The router reports each error of a page change to `router.onError`: a chunk of a page, a lazy layout, or a guard of the site that fails. The handler covers all of them in a few lines, and a reader with a tab from before a deploy gets the new page.
+
+**Rejected: a wrapper around each loader of a route and of a lazy layout, which loads the document when its import fails.** It needs a change to each route that `vue-router/auto-routes` writes, and it does not cover the guards of the site.
+
+**Rejected: fetch the HTML file of the next page and take its content.** It is a router that swaps HTML fragments, and it loses the state of the components of the page.
+
+### Search
+
+**Chosen: index the built pages, as Pagefind does, with MiniSearch in the browser.** The index holds what the reader sees: the output of the components of the docs, the pages from other folders, and the headings with their final ids. The site marks the content with an attribute, so the search does not depend on the layout. The index does not hold the text of the sections. An excerpt comes from the HTML file of its page, which the browser often has in its cache already.
+
+**Rejected: index the Markdown sources.** A component that writes content at build time, such as a table of packages, has no text in the source. A heading id in the source can differ from the id in the page.
+
+**Rejected: Pagefind itself.** It is a binary with its own interface and its own index format, and it does not run in the dev server. The site would load a second set of scripts and styles next to its own dialog.
+
+### Design tokens
+
+**Chosen: the site adds the Vite plugin of cssforge next to the plugins of the framework.** The plugin works in a vaporpress site with no change, and a site that uses no tokens does not install cssforge.
+
+**Rejected: an option of `vaporpress` that adds the plugin.** It gives every site a dependency on cssforge, and a second set of options to keep in step with the options of the plugin. It saves the site only one entry in `plugins` and one import.
+
+### The site and the framework
+
+**Chosen: building blocks that a site imports.** The framework owns the build, the routes, the render and hydration, the data modules, the head, links, prefetch, and the scroll. The site owns its app module (`defineSite`), its layout, its homepage, its components and its styles. To change a part of the framework, a site does not import that part, and writes its own: its own layout around `RouterView`, its own `head(page)`, its own `scrollBehavior`, or its own component in place of a built-in one. A page of one site can be a Markdown file, and the homepage can be a `.vue` file with a different design from the rest of the site.
+
+**Rejected: a theme with slots and configuration (the shape of VitePress themes).** A theme puts the layout behind options and slots. Each change that the theme did not plan for needs a new slot, or a copy of the whole theme.
+
+## Issues and pull requests
+
+[Quadratique](.agents/skills/quadratique/SKILL.md) holds the issues: each task is an issue there. [AGENTS.md](AGENTS.md) gives the workflow of branches, worktrees, commits and pull requests, and the documentation rules. A human reviews each pull request before it merges.

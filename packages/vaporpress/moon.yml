@@ -13,6 +13,7 @@ tasks:
     description: "Test the Markdown compiler and the lean copy of a component, build the fixture site, and drive it in Chromium: hydration, page changes, prefetch, the head, the scroll position and the 404 page."
     command: "node"
     args: ["--test", "--test-timeout=120000", "test/"]
+    deps: ["browser"]
     inputs: ["src/**/*", "test/**/*", "!test/fixture/dist/**", "package.json"]
 
   typecheck:
@@ -20,3 +21,11 @@ tasks:
     command: "tsc"
     args: ["-p", "."]
     inputs: ["src/**/*", "test/**/*.ts", "tsconfig.json", "/tsconfig.base.json"]
+
+  browser:
+    description: "Install the headless Chromium shell that the tests run in. It does nothing if the shell is installed."
+    command: "playwright"
+    args: ["install", "--only-shell", "chromium"]
+    inputs: ["package.json"]
+    options:
+      cache: false

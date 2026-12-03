@@ -1,0 +1,30 @@
+packages:
+  - "packages/*"
+
+allowBuilds:
+  esbuild: true
+
+# Strict mode makes `pnpm add` write the version here and `catalog:` in the package.
+catalogMode: strict
+catalog:
+  "@types/hast": 3.0.5
+  "@types/node": 26.6.6
+  "@vitejs/plugin-vue": 6.0.11
+  "@vue/compiler-sfc": 3.6.0-rc.17
+  esbuild: 0.28.2
+  hast-util-from-html: 2.0.3
+  minisearch: 7.2.0
+  oxlint: 1.93.0
+  oxlint-tsgolint: 7.0.2006
+  playwright: 1.65.0
+  satteri: 0.11.7
+  sharp: 0.35.5
+  typescript: 7.0.2
+  vite: 8.3.8
+  vue: 3.6.0-rc.17
+  vue-router: 5.5.1
+  yaml: 2.9.1
+
+patchedDependencies:
+  "@vue/runtime-vapor@3.6.0-rc.17": patches/@vue__runtime-vapor@3.6.0-rc.17.patch
+  "@vue/server-renderer@3.6.0-rc.17": patches/@vue__server-renderer@3.6.0-rc.17.patch

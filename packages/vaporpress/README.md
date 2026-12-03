@@ -1,6 +1,6 @@
 # vaporpress
 
-A framework for documentation sites. It is a set of packages and conventions, not a theme: a site owns its layout, its homepage, its components and its styles, and it imports the parts of the framework that it needs.
+A framework for documentation sites. A site owns its layout, its homepage, its components and its styles. It imports the parts of the framework that it needs.
 
 - Markdown pages, parsed and compiled by [Sätteri](https://satteri.bruits.org) in Rust.
 - Every component in Vue 3.6 Vapor mode: the pages, the layout and the components of the site.
@@ -8,7 +8,25 @@ A framework for documentation sites. It is a set of packages and conventions, no
 - A static HTML file for each page, which hydrates in the browser.
 - Page changes in the browser, with no new document, and the pages of the links in view loaded ahead.
 
-The framework lives in the AcidCat repository while it grows, and the AcidCat site (`site/`) is its first user. It moves to a repository of its own later. The package is private. Its name, `vaporpress`, is outside the names of the AcidCat packages (`acid-cat`, `@acid-cat/…`, `acid-cat-…`), because the package moves to a repository of its own.
+## Install
+
+Add `vaporpress`, `vue` and `vite` to the dependencies of the site. The site also applies the patches of Vue that [Patched dependencies](#patched-dependencies) lists.
+
+### Patched dependencies
+
+vaporpress needs two patches of Vue 3.6.0-rc.17 until a Vue release has the fixes. Copy the two files of [`patches/`](https://github.com/Hebilicious/vaporpress/tree/main/patches) into the site, and apply them with `patchedDependencies` of pnpm:
+
+```yaml
+# pnpm-workspace.yaml
+patchedDependencies:
+  "@vue/runtime-vapor@3.6.0-rc.17": patches/@vue__runtime-vapor@3.6.0-rc.17.patch
+  "@vue/server-renderer@3.6.0-rc.17": patches/@vue__server-renderer@3.6.0-rc.17.patch
+```
+
+- [`@vue__runtime-vapor@3.6.0-rc.17.patch`](https://github.com/Hebilicious/vaporpress/blob/main/patches/@vue__runtime-vapor@3.6.0-rc.17.patch): `defineVaporAsyncComponent` marks its `useId` boundary in `setup()`, and hydration runs that `setup()` only when the loader resolves. So in the browser, the `useId` counter moves in the order that the loaders resolve, and an id in an async component can differ from the id in the HTML of the server. The patch marks the boundary when hydration starts, and in `setup()` only when the component does not hydrate. It changes `dist/runtime-vapor.esm-bundler.js`, the build that Vite bundles for the browser. The [reproduction](https://github.com/Hebilicious/vue-vapor-async-useid-repro) shows the bug. Vue tracks it in [issue 16537](https://github.com/vuejs/core/issues/16537), and [pull request 16538](https://github.com/vuejs/core/pull/16538) fixes it.
+- [`@vue__server-renderer@3.6.0-rc.17.patch`](https://github.com/Hebilicious/vaporpress/blob/main/patches/@vue__server-renderer@3.6.0-rc.17.patch): `ssrGetDirectiveProps` calls `getSSRProps` only when a directive is not a function. A Vapor directive is always a function, so the server skips the SSR props of such a directive. The patch calls `getSSRProps` on each directive that has it. The [reproduction](https://github.com/Hebilicious/vue-vapor-ssr-directive-repro) shows the bug, and [pull request 4](https://github.com/Hebilicious/core/pull/4) proposes the fix.
+
+When a Vue release has a fix, remove its patch and its entry in `patchedDependencies`.
 
 ## Use
 
@@ -68,6 +86,8 @@ const page = usePage();
 ```
 
 `vite` serves the site with live reload. `vite build` writes the static site into `dist/`: one HTML file for each page, at `<path>/index.html`, and `404.html`.
+
+Write the layout and the homepage of the site as its own components. Import `RouterView` and `usePage` from the framework. Then add the parts that the site needs, such as a highlighter in `markdown.highlight`, data modules, and `extraPages`.
 
 ## Conventions
 
@@ -225,7 +245,7 @@ const home = computed(() => page.value.path === "/");
 - Before each page change to a page for which `usedBy(page)` is true, the router loads the chunk of the layout. Then the layout renders in the same task that removes the page before it, so no frame shows an empty page. The first page of a visit waits for it too, so the layout hydrates with the app, and the render on the server waits for it.
 - `usedBy(page)` must be true for each page that shows the layout. For a page that shows it while `usedBy` is false, the layout renders nothing until its chunk loads.
 - Add the module to `preload(page)` for the same pages, so the HTML of such a page preloads the chunk, and a link to the page fetches it ahead.
-- When the chunk does not load, the page change loads the page as a new document, as for the chunk of a page. See [Fast page changes](#fast-page-changes).
+- When the chunk does not load, the page change loads the page as a new document, as for the chunk of a page. See [Page changes](#page-changes).
 
 `defineVaporAsyncComponent` of Vue renders nothing until it has loaded its chunk, also when another import loaded the module already. So a page change to a layout from `defineVaporAsyncComponent` removes the page before it, and the browser can paint the empty page before the layout comes.
 
@@ -281,7 +301,7 @@ const searchScript = await inlineScript(fileURLToPath(new URL("src/search-input.
 export default defineConfig({ plugins: vaporpress({ app: "src/app.ts", search: true, headHtml: searchScript }) });
 ```
 
-The component of such a control hydrates with the page, so its code is in the scripts that the page loads at once, and not in a chunk that loads on the first click. The fixture app of the benchmark (`benchmarks/apps/framework/`) and the AcidCat site give their search dialog this behavior. On the AcidCat site, the dialog adds 0.6 kB to the HTML of a docs page with Brotli, its CSS 0.7 kB, and the inline script of the tabs and the search is 1.7 kB.
+The component of such a control hydrates with the page. So its code is in the scripts that the page loads at once. No chunk loads on the first click.
 
 ## Search
 
@@ -302,6 +322,28 @@ const title = markText(results[0].title, results[0].terms); // HTML, with each m
 ```
 
 The search finds words by prefix, and with one wrong letter in five. A match in a title counts four times as much as a match in the text.
+
+## Page changes
+
+| Part | Behavior |
+| --- | --- |
+| A chunk for each page | Each route imports its page dynamically |
+| Prefetch | When the browser is idle, the router finds each link in view, and a `prefetch` link fetches the chunk of its page at a low priority. The browser runs none of it until the page change. Each page names the chunks of every page in a JSON element at the end of its body: the chunk of the page, the chunks that it imports, and the chunks of the modules of `preload(page)`. A link under the pointer, under a finger or with the focus loads its page at once, so the page change does not wait |
+| Links | A click on a link changes the page with `router.push`. A link to a hash of the same page, such as a skip link, moves the focus to its target. The next Tab goes on from there, as in the browser |
+| A failed page change | Each page is a static HTML file. When a page change fails, the browser loads the page as a new document. A page change fails, for example, when the chunk of the page or of its layout does not load, when a deploy removed the chunks that an open tab knows, or when a guard of the site fails. When the first page of a visit fails, the HTML from the server stays on the screen, and its links load new documents |
+| Scroll | The router keeps the position when only the query changes, restores the position of a page that the reader comes back to, goes to the heading of a hash, or goes to the top. `scrollBehavior` of `defineSite` replaces this |
+| Head | The server writes the title and the elements of the head that change with the page. The browser replaces them after a page change |
+
+### The lean chunk of the first page
+
+On the first page of a visit, the script of the page does not hold the static HTML of the page, because the HTML file holds it already. The build writes a second, lean chunk of each page, with no static HTML. The HTML file of a page names its lean chunk, and the page hydrates from it. A page change loads the full chunk, which has the HTML.
+
+- A template stays out of the lean chunk only when hydration always meets it: when the `setup` of the component always renders it.
+- A template in a callback keeps its HTML: a branch of `v-if` or `v-else` that the server may not render, an item of `v-for` that comes later, or the content of `<Teleport>`.
+- A template in a slot keeps its HTML too, because the compiled page does not tell when the component calls the slot. A component can render a slot only after a click, or never.
+- The option `alwaysRenderSlots` names the components that render each slot each time that they render. A template in a slot of such a component stays out of the lean chunk when the slot is not under a condition and the component itself always renders. The build matches the name that the page imports the component with.
+- A component that renders a slot more than once can be in `alwaysRenderSlots`: each copy takes its own DOM while the page hydrates, and later copies clone the template that hydration kept.
+- Do not name a component that renders a slot zero times at hydration and renders it later. Its template is empty in the lean chunk, so it renders nothing.
 
 ## API
 
@@ -343,97 +385,15 @@ The search finds words by prefix, and with one wrong letter in five. A match in 
 | `images` | `{}` | The widths and the quality of the image service, or `false` to keep each image as it is. See [Images](#images) |
 | `afterBuild(outDir)` | none | Runs after the build has written every page, for example to write more files |
 | `vue` | — | Options for `@vitejs/plugin-vue` |
-| `alwaysRenderSlots` | none | The names of the components that render each slot that they get, each time that they render, such as the panels of tabs that keep a hidden panel in the HTML. The lean chunk of a page leaves out the static HTML of the slots that the page gives them. See [the lean chunk](#the-static-html-of-a-page-stays-out-of-its-script-in-the-first-load) |
+| `alwaysRenderSlots` | none | The names of the components that render each slot that they get, each time that they render, such as the panels of tabs that keep a hidden panel in the HTML. The lean chunk of a page leaves out the static HTML of the slots that the page gives them. See [The lean chunk of the first page](#the-lean-chunk-of-the-first-page) |
 
 The options of Vite apply too. With `build.cssCodeSplit: false`, Vite writes one stylesheet, and every page links it.
 
-## Design
+## Deploy
 
-The framework follows the page model of VitePress: each page is a component of one client-side app, the router changes the page in the browser, and the pages of the links in view load ahead. It has no islands, no partial hydration and no router that swaps HTML fragments: a page change in a documentation site must feel instant, and a client-side app does that best.
-
-### Markdown to a page
-
-**Chosen: Sätteri writes HTML, and the Vue compiler compiles it as the template of a Vapor component.** `compileMarkdown` (`src/markdown.ts`) takes the `<script>` and `<style>` blocks out of the source, and Sätteri parses the rest. Its hast plugins give each heading an id and collect the table of contents, call the highlighter, and put `v-pre` on code. Raw HTML stays as it is, so a component tag such as `<Callout>` reaches the template, and Markdown inside it between blank lines is Markdown. The result is a single-file component: a `<script>` block with the page data, the `<script setup vapor>` block of the page, `<template>` with the HTML, and the styles. `@vitejs/plugin-vue` compiles it like any other component, so a Markdown page and a `.vue` page are the same thing to the router, the server renderer and hydration.
-
-**Rejected: Sätteri compiles Markdown to JavaScript (`markdownToJs`), with a Vue JSX runtime.** The output is JSX calls. Vapor has no JSX runtime: the calls would make virtual DOM nodes, and the site would ship the virtual DOM renderer for every page. It would also need a second way to put components in Markdown (MDX), next to the one that `.vue` files use.
-
-### Build and render
-
-**Chosen: one Vite configuration, and a `buildApp` hook.** `vaporpress` returns the Vite plugins: the Markdown plugin, `vue-router/vite` for the routes, `@vitejs/plugin-vue` in Vapor mode, the data plugin, and the core plugin. `vite build` builds the client environment, then the ssr environment, then the hook renders each route with `renderToString` from Vue 3.6 and writes its HTML file (`src/prerender.ts`). The browser hydrates the page with `createVaporSSRApp`. In development, `vite` serves one HTML document for every page, and the browser renders it with `createVaporApp`. A site adds its own Vite plugins next to these.
-
-**Rejected: a command of its own that drives Vite twice, with its own configuration file (the shape of VitePress).** It gives a second configuration format to learn and to keep in step with Vite, and a site cannot simply add a Vite plugin.
-
-The routes are the routes of `vue-router/unplugin`: each page is a dynamic import, so each page has its own chunk. `extraPages` inserts more routes into its tree. Data that the build reads once comes from `.data.ts` modules: the plugin runs the loader in Node and gives the browser the JSON. A page imports a data module, so the data is in the chunk of the page that needs it. The experimental data loaders of Vue Router (`vue-router/experimental`) load data on each navigation; a documentation site needs no data at run time, so the framework does not use them yet.
-
-### Fast page changes
-
-| Part | How |
-| --- | --- |
-| A chunk for each page | Each route imports its page dynamically |
-| Prefetch | When the browser is idle, an `IntersectionObserver` finds each link in view, and a `prefetch` link fetches the chunk of its page at a low priority. The browser runs none of it until the page change. Each page names the chunks of every page in a JSON element at the end of its body: the chunk of the page, the chunks that it imports, and the chunks of the modules of `preload(page)`. A link under the pointer, under a finger or with the focus loads its page at once: the loaded component replaces the loader in the route record, so the page change does not wait (`src/client/prefetch.ts`) |
-| Links | One click listener on the document changes the page with `router.push` (`src/client/links.ts`). A link to a hash of the same page, such as a skip link, moves the focus to its target, so the next Tab goes on from there, as the browser does |
-| A failed page change | Each page is a static HTML file. When a page change fails, for example because the chunk of the page or of its layout does not load, or because a deploy removed the chunks that an open tab knows, the browser loads the page as a new document (`router.onError` in `src/client/entry-client.ts`). When the first page of a visit fails, the HTML from the server stays on the screen, and its links load new documents |
-| Scroll | The router keeps the position when only the query changes, restores the position of a page that the reader comes back to, goes to the heading of a hash, or goes to the top. `scrollBehavior` of `defineSite` replaces this |
-| Head | `src/client/head.ts`: the server writes the title and the marked elements, and the browser replaces them after a page change |
-
-**The static HTML of a page stays out of its script in the first load.** The Vapor compiler writes each static part of a template as a string: `template("<p>Static text…", 2)`, where the flag 2 says that the template has no dynamic part. While it hydrates, Vapor takes a static template from the DOM when its string is empty, and keeps a copy of it for the next render. So the build emits a second, lean chunk of each page, with the strings of its static templates empty (`src/lean.ts`). The HTML file of a page names its lean chunk; the client gives the lean component to the route of the first page, and hydrates it. A page change loads the full chunk, which has the HTML. A template is empty in the lean chunk only when hydration is sure to meet it: when the `setup` of the component always renders it. A template in a callback keeps its HTML: a branch of `v-if` or `v-else` that the server may not render, an item of `v-for` that comes later, or the content of `<Teleport>`. A template in a slot keeps its HTML too, because the compiled page does not tell when the component calls the slot. A component can render a slot only after a click, or never. A site names the components that render each slot each time that they render in the option `alwaysRenderSlots`. A template in a slot of such a component is empty when the slot is not under a condition and the component itself always renders. The build matches the name of the component in the compiled page: the name that the page imports it with. A component that renders a slot more than once is safe: each copy takes its own DOM while the page hydrates, and later copies clone the template that hydration kept. A component that renders a slot zero times at hydration and later is not safe: its template is empty, so it renders nothing. Do not name such a component. This is the same result as the lean chunks of VitePress, with no change to Vue.
-
-**Chosen for a failed page change: one error handler of the router loads the page as a new document.** The router reports each error of a page change to `router.onError`: a chunk of a page, a lazy layout, or a guard of the site that fails. The handler covers all of them in a few lines, and a reader with a tab from before a deploy gets the new page.
-
-**Rejected: a wrapper around each loader of a route and of a lazy layout, which loads the document when its import fails.** It needs a change to each route that `vue-router/auto-routes` writes, and it does not cover the guards of the site.
-
-**Rejected: fetch the HTML file of the next page and take its content.** It is a router that swaps HTML fragments, and it loses the state of the components of the page.
-
-### Search
-
-**Chosen: index the built pages, as Pagefind does, with MiniSearch in the browser.** The index holds what the reader sees: the output of the components of the docs, the pages from other folders, and the headings with their final ids. The site marks the content with an attribute, so the search does not depend on the layout. The index does not hold the text of the sections: an excerpt comes from the HTML file of its page, which the browser often has in its cache already.
-
-**Rejected: index the Markdown sources.** A component that writes content at build time, such as a table of packages, has no text in the source, and a heading id in the source can differ from the id in the page.
-
-**Rejected: Pagefind itself.** It is a binary with its own interface and its own index format, and it does not run in the dev server. The site would load a second set of scripts and styles next to its own dialog.
-
-### Design tokens
-
-**Chosen: the site adds the Vite plugin of cssforge next to the plugins of the framework.** The plugin works in a vaporpress site with no change, and a site that uses no tokens does not install cssforge.
-
-**Rejected: an option of `vaporpress` that adds the plugin.** It gives every site a dependency on cssforge, and a second set of options to keep in step with the options of the plugin. It saves the site only one entry in `plugins` and one import.
-
-### The site and the framework
-
-**Chosen: building blocks that a site imports.** The framework owns the build, the routes, the render and hydration, the data modules, the head, links, prefetch, and the scroll. The site owns its app module (`defineSite`), its layout, its homepage, its components and its styles. To change a part of the framework, a site does not import it, and writes its own: its own layout around `RouterView`, its own `head(page)`, its own `scrollBehavior`, or its own component in place of a built-in one. A page of one site can be a Markdown file, and the homepage can be a `.vue` file that looks like nothing else on the site.
-
-**Rejected: a theme with slots and configuration (the shape of VitePress themes).** A theme puts the layout behind options and slots. Each change that the theme did not plan for needs a new slot, or a copy of the whole theme.
-
-## A second site
-
-1. Make a folder with `vite.config.ts`, `src/app.ts`, a layout and `pages/`, as [Use](#use) shows.
-2. Add `vaporpress`, `vue` and `vite` to its dependencies.
-3. Write the layout and the homepage of the site as its own components. Import `RouterView` and `usePage` from the framework.
-4. Add the parts that the site needs: a highlighter in `markdown.highlight`, data modules, `extraPages`.
-5. Run `vite build`, and serve `dist/` from a static host. `404.html` is the page for unknown paths.
-
-`test/fixture/` is a small site that uses each part of the framework.
-
-## Patched dependencies
-
-`@vue/runtime-vapor` 3.6.0-rc.17 has a bug in `defineVaporAsyncComponent`. The wrapper marks its `useId` boundary in `setup()`. Hydration runs that `setup()` only when the loader resolves. So in the browser, the `useId` counter moves in the order that the loaders resolve, and an id in an async component can differ from the id in the HTML of the server. The [reproduction](https://github.com/Hebilicious/vue-vapor-async-useid-repro) shows the bug.
-
-`patches/@vue__runtime-vapor@3.6.0-rc.17.patch` fixes it in `dist/runtime-vapor.esm-bundler.js`, the build that Vite bundles for the browser. The patch marks the boundary when hydration starts, and in `setup()` only when the component does not hydrate. `patchedDependencies` in `pnpm-workspace.yaml` applies it. Vue tracks it in [issue 16537](https://github.com/vuejs/core/issues/16537), and [pull request 16538](https://github.com/vuejs/core/pull/16538) fixes it. When a Vue release has the fix, remove the patch and its entry in `patchedDependencies`.
-
-## Tests
-
-`moon run vaporpress:test` runs `test/`:
-
-- `markdown.test.ts`: the page data, the heading ids and the table of contents, components and `<script setup>` in Markdown, code that Vue does not compile, the highlighter, `transformSource`, and the lean copy of a component, which empties the slots of a component of `alwaysRenderSlots` and keeps the templates that hydration may not meet.
-- `behaviors.test.ts`: in Chromium, the search shortcuts, a slash in a text field and the focus that comes back when a modal closes, a copy button, and the active heading as the page scrolls.
-- `site-definition.test.ts`: the checks of a site definition and of a component, and that `defineLazyLayout` throws in the setup of a component.
-- `site.test.ts`: builds `test/fixture/` and serves `dist/`. It checks the HTML, the head and the lean chunk of each page, that the build checks each lazy layout once for each page, the data of a data module, and the search index: its name, its meta element, and the content that it leaves out. In Chromium, it checks that the search finds a section under its headings, marks the words that match, gives the excerpt of the section, and goes to a result with no new document. In Chromium, it checks that hydration changes no element of the DOM and logs no mismatch, that components respond, that a click changes the page with no new document and updates the head, that a lazy layout renders in the same task as the page that uses it and hydrates with the first page, that a page change loads a new document when the chunk of its page or of its layout does not load, that the first page keeps its HTML and its links when a chunk of the page does not load, that a prefetch link fetches the chunk of a link in view before the click and the page change takes it from the cache, that the chunk of a link under the pointer loads at once, that the scroll position comes back on Back and on Forward, that a hash goes to its heading, that the skip link moves the focus past the header, that the lean chunk leaves out the slot of a component of `alwaysRenderSlots` and a page change renders it, that a branch of `v-if`, `v-else` or `v-for`, or a slot, that the server did not render shows after hydration and after a page change, that two async components keep the `useId` of the server when their loaders resolve in the reverse order, and that an unknown path shows the 404 page.
-- `dev.test.ts`: the dev server serves a page, a click changes the page, and the search finds a section and its excerpt.
-
-`moon run vaporpress:typecheck` type-checks the sources and the tests.
+Run `vite build`, and serve `dist/` from a static host. `404.html` is the page for the paths that have no page.
 
 ## Roadmap
 
 - Built-in features: the Markdown of each page and `llms.txt`, social cards, and the subsets of the font faces.
 - A skill that gives the checklist of the verification loop for a site.
-- Move the framework to a repository of its own.
