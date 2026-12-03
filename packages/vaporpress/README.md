@@ -2,11 +2,14 @@
 
 A framework for documentation sites. A site owns its layout, its homepage, its components and its styles. It imports the parts of the framework that it needs.
 
+The `vaporpress` package is [`@vaporpress/core`](../core/README.md) with the default plugins of vaporpress turned on. See [Plugins](#plugins).
+
 - Markdown pages, parsed and compiled by [Sätteri](https://satteri.bruits.org) in Rust.
 - Every component in Vue 3.6 Vapor mode: the pages, the layout and the components of the site.
 - Routes from files, with Vue Router 5.
 - A static HTML file for each page, which hydrates in the browser.
 - Page changes in the browser, with no new document, and the pages of the links in view loaded ahead.
+- Plugins that write files from the built pages, add server routes and run code in the page.
 
 ## Install
 
@@ -249,6 +252,19 @@ const home = computed(() => page.value.path === "/");
 
 `defineVaporAsyncComponent` of Vue renders nothing until it has loaded its chunk, also when another import loaded the module already. So a page change to a layout from `defineVaporAsyncComponent` removes the page before it, and the browser can paint the empty page before the layout comes.
 
+## Plugins
+
+A plugin adds to the build, to the dev server and to the page: files from the built pages, server routes, and code that runs in the page. Give the plugins of the site to the option `plugins`:
+
+```ts
+export default defineConfig({ plugins: vaporpress({ app: "src/app.ts", plugins: [myPlugin] }) });
+```
+
+- The `vaporpress` package turns on its default plugins. It has no default plugin yet. `disablePlugins` turns a default plugin off by its name: `vaporpress({ app: "src/app.ts", disablePlugins: ["name"] })`.
+- The server routes of the plugins build into a web-standard fetch handler. An adapter packages it for a platform. A site with no server route is a static site.
+
+[The README of `@vaporpress/core`](../core/README.md) tells how to write a plugin and an adapter.
+
 ## Behaviors
 
 `vaporpress/behaviors` gives the logic of the controls that most documentation sites have, with no markup and no styles: each site keeps its own HTML, CSS and policy, and calls these functions. They use only the DOM, so a site can also run them in an inline script before any module script, for example to make a search button respond at once. Each behavior is a module of its own, so the bundler puts each in the chunk of the page or the component that uses it.
@@ -350,6 +366,7 @@ On the first page of a visit, the script of the page does not hold the static HT
 | Import | Export | Use |
 | --- | --- | --- |
 | `vaporpress/vite` | `vaporpress(options)` | The Vite plugins: Markdown pages, Vue in Vapor mode, routes from files, data modules, the dev server and the static build |
+| | `definePlugin(plugin)`, `VaporpressPlugin`, `RouteHandler` | A plugin of the site. See [Plugins](#plugins) |
 | | `inlineScript(file)` | Bundles a module and its imports into one inline `<script>` element, for the head of a page. See [A control that answers before hydration](#a-control-that-answers-before-hydration) |
 | `vaporpress/client` | `defineSite(site)` | The site: `layout`, `title`, `head`, `scrollBehavior` and `enhance({ app, router })` |
 | | `RouterView` | Shows the page of the current route. It is a Vapor component, so the site loads no virtual DOM renderer |
@@ -359,6 +376,7 @@ On the first page of a visit, the script of the page does not hold the static HT
 | | `prefetchPage(router, path)` | Loads the chunk of a page before the reader goes to it |
 | | `fieldValueBeforeHydration(selector)` | The text of a field that the reader typed before hydration, for the ref of its `v-model`. See [A control that answers before hydration](#a-control-that-answers-before-hydration) |
 | | `Router` | The type of the router of the site, from Vue Router |
+| | `SiteEnhance` | The type of `enhance` of `defineSite`, and of the default export of the `enhance` module of a plugin |
 | `vaporpress/data` | `defineLoader({ load, watch })`, `LoadedData` | A module of data that the build reads once |
 | `vaporpress/behaviors` | `copyCodeOnClick`, `observeActiveHeading`, `isSearchShortcut`, `isTextField` | The logic of copy buttons, the table of contents and the keys of a search, with no markup and no styles. See [Behaviors](#behaviors) |
 | `vaporpress/search` | `loadSearch()`, `SiteSearch`, `SearchResult` | Loads the engine and the index of the site, once. `search(query, limit)` gives the sections that match, best first |
@@ -385,6 +403,8 @@ On the first page of a visit, the script of the page does not hold the static HT
 | `images` | `{}` | The widths and the quality of the image service, or `false` to keep each image as it is. See [Images](#images) |
 | `afterBuild(outDir)` | none | Runs after the build has written every page, for example to write more files |
 | `vue` | — | Options for `@vitejs/plugin-vue` |
+| `plugins` | none | The plugins of the site. They come after the default plugins. See [Plugins](#plugins) |
+| `disablePlugins` | none | The names of the default plugins to turn off |
 | `alwaysRenderSlots` | none | The names of the components that render each slot that they get, each time that they render, such as the panels of tabs that keep a hidden panel in the HTML. The lean chunk of a page leaves out the static HTML of the slots that the page gives them. See [The lean chunk of the first page](#the-lean-chunk-of-the-first-page) |
 
 The options of Vite apply too. With `build.cssCodeSplit: false`, Vite writes one stylesheet, and every page links it.
@@ -392,6 +412,8 @@ The options of Vite apply too. With `build.cssCodeSplit: false`, Vite writes one
 ## Deploy
 
 Run `vite build`, and serve `dist/` from a static host. `404.html` is the page for the paths that have no page.
+
+When a plugin adds server routes, the site also needs an adapter for its platform. [The worker environment](../core/README.md#the-worker-environment) tells what the build gives to an adapter.
 
 ## Roadmap
 

@@ -31,7 +31,7 @@ jobs:
 
       # The Playwright version decides the Chromium build.
       - id: playwright
-        run: echo "version=$(pnpm --filter vaporpress exec playwright --version)" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(pnpm --filter @vaporpress/core exec playwright --version)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright

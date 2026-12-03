@@ -1,6 +1,6 @@
 <script setup lang="ts" vapor>
 import { onMounted } from "vue";
-import type { Heading } from "vaporpress/client";
+import type { Heading } from "@vaporpress/core/client";
 
 defineProps<{ headings: readonly Heading[] }>();
 onMounted(() => {

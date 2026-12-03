@@ -3,29 +3,20 @@ layer: "library"
 
 project:
   title: "vaporpress"
-  description: "A framework for documentation sites: Markdown pages through Sätteri, Vue in Vapor mode, Vue Router, static pages that hydrate, and page changes in the browser."
+  description: "The package that a site installs: @vaporpress/core with the default plugins of vaporpress."
 
 toolchains:
   default: ["javascript", "node", "pnpm"]
 
 tasks:
   test:
-    description: "Test the Markdown compiler and the lean copy of a component, build the fixture site, and drive it in Chromium: hydration, page changes, prefetch, the head, the scroll position and the 404 page."
+    description: "Test that the package gives the Vite plugins of core with its default plugins."
     command: "node"
-    args: ["--test", "--test-timeout=120000", "test/"]
-    deps: ["browser"]
-    inputs: ["src/**/*", "test/**/*", "!test/fixture/dist/**", "package.json"]
+    args: ["--test", "test/"]
+    inputs: ["src/**/*", "test/**/*", "package.json"]
 
   typecheck:
-    description: "Type-check the sources, the tests and the fixture site."
+    description: "Type-check the sources and the tests."
     command: "tsc"
     args: ["-p", "."]
     inputs: ["src/**/*", "test/**/*.ts", "tsconfig.json", "/tsconfig.base.json"]
-
-  browser:
-    description: "Install the headless Chromium shell that the tests run in. It does nothing if the shell is installed."
-    command: "playwright"
-    args: ["install", "--only-shell", "chromium"]
-    inputs: ["package.json"]
-    options:
-      cache: false

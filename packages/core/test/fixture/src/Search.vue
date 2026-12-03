@@ -1,7 +1,7 @@
 <script setup lang="ts" vapor>
 import { ref } from "vue";
-import { loadExcerpt, loadSearch, markText } from "vaporpress/search";
-import type { SearchResult } from "vaporpress/search";
+import { loadExcerpt, loadSearch, markText } from "@vaporpress/core/search";
+import type { SearchResult } from "@vaporpress/core/search";
 
 const results = ref<readonly SearchResult[]>([]);
 const excerpt = ref("");

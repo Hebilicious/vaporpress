@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
-import { vaporpress } from "vaporpress/vite";
+import { vaporpress } from "@vaporpress/core/vite";
 
 export default defineConfig({
   define: { __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: true },

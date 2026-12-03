@@ -1,4 +1,4 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": ["src", "test"]
+  "include": ["src", "test", "../core/src/client/env.d.ts", "../core/src/worker/env.d.ts"]
 }

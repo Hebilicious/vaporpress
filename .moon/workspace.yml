@@ -1,5 +1,6 @@
 projects:
   workspace: "."
+  core: "packages/core"
   vaporpress: "packages/vaporpress"
 
 defaultProject: "workspace"

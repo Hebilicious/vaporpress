@@ -8,10 +8,16 @@ A framework for documentation sites:
 - A static HTML file for each page, which hydrates in the browser.
 - Page changes with no new document.
 - A site owns its layout, its homepage, its components and its styles, and imports the parts of the framework that it needs.
+- Plugins that write files from the built pages, add server routes and run code in the page.
 
-The `vaporpress` package is private, and it is not on npm yet.
+| Package | Content |
+| --- | --- |
+| [`vaporpress`](packages/vaporpress/README.md) | The package that a site installs: `@vaporpress/core` with the default plugins turned on. Its README tells how to use vaporpress |
+| [`@vaporpress/core`](packages/core/README.md) | The framework with no default plugin. Its README tells how to write a plugin and an adapter |
 
-[`packages/vaporpress/README.md`](packages/vaporpress/README.md) tells how to use vaporpress. [`CONTRIBUTING.md`](CONTRIBUTING.md) tells how to contribute.
+The packages are private, and they are not on npm yet.
+
+[`CONTRIBUTING.md`](CONTRIBUTING.md) tells how to contribute.
 
 ## License
 
