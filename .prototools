@@ -1,0 +1,8 @@
+moon = "2.5.6"
+node = "26.10.0"
+pnpm = "12.8.1"
+
+[settings]
+detect-strategy = "prefer-prototools"
+auto-install = true
+telemetry = false

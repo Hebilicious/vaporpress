@@ -1,0 +1,26 @@
+language: "typescript"
+layer: "automation"
+
+project:
+  title: "vaporpress workspace"
+  description: "The checks that span the repository."
+
+toolchains:
+  default: ["javascript", "node", "pnpm"]
+
+tasks:
+  lint:
+    description: "Lint every TypeScript file with type information, and check that no code turns the type checks off."
+    script: "oxlint --deny-warnings . && node scripts/check-escapes.ts"
+    inputs: ["**/*.ts", "**/tsconfig*.json", ".oxlintrc.json"]
+
+  typecheck:
+    description: "Type-check the scripts."
+    command: "tsc"
+    args: ["-p", "."]
+    inputs: ["scripts/**/*.ts", "tsconfig.json", "tsconfig.base.json"]
+
+  verify:
+    description: "Every check: the lint, the type checks and the tests."
+    command: "noop"
+    deps: ["lint", "typecheck", "vaporpress:typecheck", "vaporpress:test"]
