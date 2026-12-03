@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#runtime": {
+      "workerd": "./src/runtime-workerd.ts",
+      "default": "./src/runtime-node.ts"
+    }
+  }
+}

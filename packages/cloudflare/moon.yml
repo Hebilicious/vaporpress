@@ -1,0 +1,22 @@
+language: "typescript"
+layer: "library"
+
+project:
+  title: "@vaporpress/cloudflare"
+  description: "The adapter that packages a vaporpress site for cf deploy --prebuilt: the worker routes in a Worker, and the pages as its assets."
+
+toolchains:
+  default: ["javascript", "node", "pnpm"]
+
+tasks:
+  test:
+    description: "Build the fixture site with the adapter, check the output with cf deploy --prebuilt --dry-run, and serve it in workerd through Miniflare."
+    command: "node"
+    args: ["--test", "--test-timeout=120000", "test/"]
+    inputs: ["src/**/*", "test/**/*", "!test/fixture/dist/**", "!test/fixture/.cloudflare/**", "package.json", "/packages/core/src/**/*", "/packages/acidcat/src/**/*", "/packages/vaporpress/src/**/*"]
+
+  typecheck:
+    description: "Type-check the sources, the test and the fixture site."
+    command: "tsc"
+    args: ["-p", "."]
+    inputs: ["src/**/*", "test/**/*.ts", "tsconfig.json", "/tsconfig.base.json"]

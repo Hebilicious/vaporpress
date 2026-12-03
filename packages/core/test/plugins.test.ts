@@ -38,13 +38,12 @@ describe("the plugins of a site, in the build", () => {
     await assert.rejects(access(join(dist, "off.txt")));
   });
 
-  test("builds the routes of the plugins into one worker module that exports a fetch handler and the patterns of the routes", async () => {
+  test("builds the routes of the plugins into one worker module that exports a fetch handler, and writes the patterns of the routes next to it", async () => {
     const workerDir = join(fixture, "node_modules/.vaporpress/worker");
-    assert.deepEqual(await readdir(workerDir), ["worker.js"]);
+    assert.deepEqual(await readdir(workerDir), ["routes.json", "worker.js"]);
+    assert.deepEqual(JSON.parse(await readFile(join(workerDir, "routes.json"), "utf8")), ["/api/hello/:name", "/api/text/:page"]);
     const worker: unknown = await import(pathToFileURL(join(workerDir, "worker.js")).href);
     assert.ok(typeof worker === "object" && worker !== null && "default" in worker && isFetchHandler(worker.default));
-    assert.ok("routePatterns" in worker);
-    assert.deepEqual(worker.routePatterns, ["/api/hello/:name", "/api/text/:page"]);
     const hello = await worker.default.fetch(new Request("http://site.test/api/hello/ada"));
     assert.deepEqual(await hello.json(), { hello: "ada", method: "GET" });
     assert.equal(await (await worker.default.fetch(new Request("http://site.test/api/text/other"))).text(), "Other Text of the other page.");

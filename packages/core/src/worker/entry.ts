@@ -13,18 +13,16 @@ const matchers = routes.map((route) => {
   return { ...route, pattern: new URLPattern({ pathname: route.path }) };
 });
 
-export const routePatterns: readonly string[] = matchers.map((route) => route.path);
-
-export const handle = async (request: Request): Promise<Response | undefined> => {
+export const handle = async (request: Request, env?: unknown, ctx?: unknown): Promise<Response | undefined> => {
   for (const route of matchers) {
     const match = route.pattern.exec(request.url);
     if (match === null) continue;
-    const response = await route.handler(request, { params: match.pathname.groups });
+    const response = await route.handler(request, { params: match.pathname.groups, env, ctx });
     if (response !== undefined) return response;
   }
   return undefined;
 };
 
 export default {
-  fetch: async (request: Request): Promise<Response> => (await handle(request)) ?? new Response("Not Found", { status: 404 }),
+  fetch: async (request: Request, env?: unknown, ctx?: unknown): Promise<Response> => (await handle(request, env, ctx)) ?? new Response("Not Found", { status: 404 }),
 };

@@ -315,7 +315,10 @@ export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (opti
       });
       await writePluginFiles(outDir, await pluginFiles({ root: siteRoot, pages }));
       const worker = builder.environments["worker"];
-      if (worker !== undefined) await builder.build(worker);
+      if (worker !== undefined) {
+        await builder.build(worker);
+        await writeFile(join(resolve(siteRoot, worker.config.build.outDir), "routes.json"), JSON.stringify(plugins.flatMap((plugin) => plugin.routes ?? []).map((route) => route.path)));
+      }
       await options.afterBuild?.(outDir);
     },
   };

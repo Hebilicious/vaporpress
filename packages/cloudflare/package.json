@@ -1,0 +1,21 @@
+{
+  "name": "@vaporpress/cloudflare",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@vaporpress/core": "workspace:*",
+    "cf": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "miniflare": "catalog:",
+    "typescript": "catalog:",
+    "vaporpress": "workspace:*",
+    "vite": "catalog:",
+    "vue": "catalog:"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

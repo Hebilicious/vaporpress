@@ -18,6 +18,7 @@ moon run verify
 | --- | --- |
 | `packages/core/` | `@vaporpress/core`: the framework, its tests and the fixture sites that the tests build |
 | `packages/acidcat/` | `@vaporpress/acidcat`: the default plugin that gives the pages to agents with AcidCat, its test and its fixture site |
+| `packages/cloudflare/` | `@vaporpress/cloudflare`: the adapter for Cloudflare Workers, its test and the fixture site that the test builds |
 | `packages/vaporpress/` | `vaporpress`: `@vaporpress/core` with the default plugins, and its test |
 | `patches/` | The patches of Vue that `patchedDependencies` in `pnpm-workspace.yaml` applies. [Patched dependencies](packages/vaporpress/README.md#patched-dependencies) tells why |
 | `scripts/` | The checks of the repository that are not a package |
@@ -32,6 +33,7 @@ moon run verify
 - `moon run core:test`: the tests of the framework. The browser tests run in a headless Chromium, which `moon run core:browser` installs.
 - `moon run acidcat:typecheck` and `moon run acidcat:test`: the type check and the tests of `@vaporpress/acidcat`. The browser test uses the Chromium of `moon run core:browser`.
 - `moon run vaporpress:typecheck` and `moon run vaporpress:test`: the type check and the test of the `vaporpress` package.
+- `moon run cloudflare:typecheck` and `moon run cloudflare:test`: the type check and the test of the Cloudflare adapter. The test needs no Cloudflare account: `cf` and Miniflare come from the catalog, and Miniflare downloads workerd when pnpm installs it.
 
 CI runs `moon run verify` on each pull request and on each push to `main`.
 
@@ -57,6 +59,14 @@ CI runs `moon run verify` on each pull request and on each push to `main`.
 - With the plugin turned off: the build has no `worker` environment, no agent file and no script that uses `modelContext`.
 
 `moon run core:typecheck` type-checks the sources and the tests. `moon run vaporpress:test` checks that the default plugins are `acidcat`, and that `disablePlugins` accepts only the names of the default plugins of the package.
+
+`moon run cloudflare:test` runs `packages/cloudflare/test/cloudflare.test.ts`. It builds `test/fixture/`, a site of `vaporpress` with its default plugin `acidcat`, one more worker route and the adapter, and checks that:
+
+- `cf deploy --prebuilt --dry-run` accepts the Build Output.
+- workerd, through Miniflare, serves a page from the assets, a route of `acidcat` from the Worker, and the 404 page for an unknown path, with the single rule `/*` of `runWorkerFirst`. Miniflare takes the settings of `worker.config.json`.
+- The route of the fixture gets the binding `GREETING` from `env`, and `waitUntil` on `ctx`. It imports `cloudflare:workers`, and `#runtime`, a subpath import of `test/fixture/package.json` with a `workerd` condition.
+- A build with `CLOUDFLARE_PREVIEW_BUILD=true` writes a Preview, which `cf deploy --prebuilt` refuses.
+- A build with the Vite mode `static`, with no worker route, writes an output of assets only, which `cf deploy --prebuilt --dry-run` accepts.
 
 ## Design
 
@@ -90,6 +100,8 @@ The routes are the routes of `vue-router/unplugin`: each page is a dynamic impor
 
 **Chosen: the worker routes are a third environment of Vite, with a web-standard fetch handler.** The Environment API builds and runs each environment with its own conditions and its own module graph. The build turns code splitting off for `worker`, so `worker.js` is one file with no import, and an adapter takes it as it is. The dev server runs the same entry through the module runner, with hot updates.
 
+**Chosen: `handle(request, env, ctx)` gives the bindings and the execution context of the platform to each route, with the type `unknown`.** The framework does not know a platform. The adapter or the site checks the values. The dev server runs in Node, which has no platform, and gives `undefined`.
+
 **Chosen: a plugin of the site replaces the default plugin with the same name.** A default plugin that needs options, such as the capabilities of `acidcat`, gets them from a new instance in `plugins`. `selectPlugins` drops the default with that name. It is one condition, and each plugin keeps its own options type.
 
 **Rejected: an option of `vaporpress` for each default plugin, such as `acidcat: { capabilities }`.** `@vaporpress/core` would have to know the options of each default plugin, or take an untyped map from a name to options.
@@ -99,6 +111,18 @@ The routes are the routes of `vue-router/unplugin`: each page is a dynamic impor
 **Chosen: `@vaporpress/acidcat` is one plugin with one catch-all route (`/*`).** The route answers `/mcp`, `/api/*`, the discovery files, and a request for Markdown, and gives every other request to the next route with `undefined`. The capabilities read the pages from the content that `files` computes. `files` writes it to `content.json`, which the page fetches for WebMCP, and keeps it for the virtual module `virtual:vaporpress-acidcat/content`, which the worker bundles. The module of the capabilities of the site comes through the virtual module `virtual:vaporpress-acidcat/capabilities`, which the worker and the WebMCP chunk both import.
 
 **Rejected: one route for each path, and a context that fetches `content.json` at run time.** It gives the same behavior with more routes, and the worker needs a way to read the static files, such as the `ASSETS` binding of Cloudflare.
+
+### The Cloudflare adapter
+
+**Chosen: a vaporpress plugin whose `buildApp` hook writes the Build Output of `cf` with plain file operations** (`packages/cloudflare/src/index.ts`). The Build Output is a folder of JSON files, the modules and the assets. `cf deploy --prebuilt` reads it, checks it, and uploads it. The bundle has two modules: `worker.js` of the `worker` environment, as Vite builds it, and an `index.js` of two lines, which gives a request to the assets when no route answers. So the adapter runs no bundler. The adapter reads the route patterns from `routes.json`, which the framework writes next to `worker.js`, and turns each pattern into a rule of `runWorkerFirst`. A `configEnvironment` hook gives the `worker` environment the resolve conditions of workerd, and keeps the `cloudflare:` modules as built-in modules. The site gives the settings of the Worker as an option, with the types of `cf/config`.
+
+**Rejected: the adapter imports `worker.js` in Node to read an export with the route patterns.** A bundle for workerd can import `cloudflare:workers` or code for the `workerd` condition, and Node cannot load it.
+
+**Rejected: the adapter reads the route patterns from the plugins.** A plugin does not see the other plugins, so the framework must give them to it through a new field. A JSON file is one line in the framework.
+
+**Rejected: read the `cloudflare.config.ts` file of the site.** It is the file of `cf`, but the adapter must then load a TypeScript module and resolve each form of the configuration: a value, a promise or a function of the build context. An option of the plugin gives the same settings with less code.
+
+**Rejected: `@cloudflare/vite-plugin` or Wrangler.** Each is a second tool that builds or configures the Worker. `cf` deploys a Build Output that any tool writes, so the adapter needs only `cf`.
 
 ### Page changes
 

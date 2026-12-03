@@ -34,7 +34,15 @@ export default defineConfig({
 | `files(context)` | The files that the build writes into the folder of the build, and that the dev server serves: `{ path, content }`, where `path` is a URL such as `/llms.txt`. `context.pages` gives each page that the site renders: `url`, `page` (the data of `usePage()`: `path`, `title`, `description`, `frontmatter`, `headings` and `file`), `html`, the HTML of the layout for the page, and `text`, the text of the content that the page marks with `data-search`, as the search indexes it. `context.root` is the folder of the site |
 | `vite` | More Vite plugins, such as an adapter, or a virtual module that a route imports |
 
-A route handler takes the request and the named groups of the path:
+A route handler takes the request and a context. The context has three fields:
+
+| Field | Value |
+| --- | --- |
+| `params` | The named groups of the path |
+| `env` | The bindings of the platform, such as the `env` of a Cloudflare Worker. The adapter gives them. The type is `unknown`: check the value before you use it. In dev, it is `undefined` |
+| `ctx` | The execution context of the platform, such as the `ctx` of a Cloudflare Worker, with `waitUntil`. The type is `unknown`. In dev, it is `undefined` |
+
+The dev server runs the routes in Node, through the module runner of Vite. Node has no platform, so in dev a route gets no binding and no execution context.
 
 ```ts
 // src/hello.ts
@@ -68,11 +76,12 @@ When a plugin has a route, the framework adds a third Vite environment, `worker`
 
 | Export | Use |
 | --- | --- |
-| `default` | `{ fetch(request) }`. It answers with the first route that gives a response, or with a 404 response |
-| `handle(request)` | The response of the first route that gives one, or `undefined` |
-| `routePatterns` | The `path` of each route, for an adapter that sends only these requests to the worker and serves the rest from the folder of the build |
+| `default` | `{ fetch(request, env, ctx) }`. It answers with the first route that gives a response, or with a 404 response |
+| `handle(request, env, ctx)` | The response of the first route that gives one, or `undefined`. `env` and `ctx` go to the context of each route |
 
-An adapter is a plugin whose `vite` field adds a Vite plugin. A `buildApp` hook with `order: "post"` runs after the build of `worker`, and packages `worker.js` and the folder of the build for a platform. `builder.environments.worker.config.build.outDir` gives the folder of `worker.js`.
+Next to `worker.js`, the build writes `routes.json`: the `path` of each route, as a JSON list. An adapter reads it to send only these requests to the worker, and to serve the rest from the folder of the build. The adapter does not need to import `worker.js` in Node, so `worker.js` can import modules that only the platform has.
+
+An adapter is a plugin whose `vite` field adds a Vite plugin. A `buildApp` hook with `order: "post"` runs after the build of `worker`, and packages `worker.js` and the folder of the build for a platform. `builder.environments.worker.config.build.outDir` gives the folder of `worker.js`. The framework builds `worker` with the default resolve conditions of a Vite server environment. An adapter sets the conditions and the built-in modules of its runtime with a `configEnvironment` hook for `worker`.
 
 ## Default plugins
 
