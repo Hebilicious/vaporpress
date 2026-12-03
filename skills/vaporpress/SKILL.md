@@ -169,7 +169,7 @@ The default plugin `acidcat` gives the pages to agents with no configuration: th
 
 The default plugin `site-files` writes `/sitemap-index.xml`, `/sitemap-0.xml`, `/robots.txt`, `/og/<path>.png` (a social card of 1200 by 630 pixels for each page), `/llms.txt`, `/llms-full.txt` and `<path>/index.md` for each page. With `site`, it adds the canonical link, the Open Graph tags and the Twitter tags to the head of each page. [Site files](https://github.com/Hebilicious/vaporpress/blob/vaporpress@0.1.0/packages/vaporpress/README.md#site-files) gives each file and each tag.
 
-- `site` is the public URL of the deployed site, with no path. The sitemap, the canonical links and `og:image` use it. When the URL is not known before the first deploy, as for a new `workers.dev` URL, deploy once, read the URL that `cf` prints, set `site`, then build and deploy again.
+- `site` is the public URL of the deployed site, with no path. The sitemap, the canonical links and `og:image` use it. When the URL is not known before the first deploy, as for a new `workers.dev` URL, give a placeholder, such as `https://my-docs.example.workers.dev`, so the first build passes the check of the head. Deploy once, read the URL that `cf` prints, such as `https://my-docs.<subdomain>.workers.dev`, set `site` to it, then build and deploy again.
 - To give options, replace the default plugin with a new instance: `import { siteFiles } from "vaporpress/vite"`, then `plugins: [siteFiles({ strict: true }), cloudflare({ … })]`.
 - `card({ page, name })` gives the SVG of a social card. The text of a card uses the fonts of the machine that builds the site.
 - A file in `public/` replaces the file of the plugin, for example `public/robots.txt`.
