@@ -3,5 +3,5 @@ import { RouterView } from "@vaporpress/core/client";
 </script>
 
 <template>
-  <main><RouterView /></main>
+  <main data-search><RouterView /></main>
 </template>

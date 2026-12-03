@@ -46,6 +46,12 @@ const textOf = (node: RootContent | ElementContent): string => {
 
 const clean = (text: string): string => text.replace(/\s+/g, " ").trim();
 
+/** The text of the content that a page marks with `data-search`, without the parts that it marks with `data-search-ignore`. */
+export const searchText = (html: string): string => {
+  const root = findSearchRoot(fromHtml(html));
+  return root === undefined ? "" : clean(textOf(root));
+};
+
 /** Splits the content of a page into one section for each heading with an id, and its first heading, as the reader finds them: the title of the heading, the titles of the headings above it, and the text under it. */
 export const pageSections = (page: IndexedPage): SearchSection[] => {
   const root = findSearchRoot(fromHtml(page.html));

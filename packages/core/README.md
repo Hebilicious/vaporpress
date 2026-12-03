@@ -31,7 +31,7 @@ export default defineConfig({
 | `name` | The name of the plugin. Two plugins cannot have the same name. `disablePlugins` turns a default plugin off with it |
 | `enhance` | A module whose default export is a `SiteEnhance` function of `vaporpress/client`: `({ app, router }) => void`. It runs in the browser once, and on the server once for each page, before `enhance` of `defineSite` |
 | `routes` | The routes of the `worker` environment: `{ path, module }`. `path` is a pathname pattern of `URLPattern`, such as `/api/:name`. The default export of `module` is a `RouteHandler`. See [The worker environment](#the-worker-environment) |
-| `files(context)` | The files that the build writes into the folder of the build, and that the dev server serves: `{ path, content }`, where `path` is a URL such as `/llms.txt`. `context.pages` gives each page that the site renders: `url`, `page` (the data of `usePage()`: `path`, `title`, `description`, `frontmatter`, `headings` and `file`) and `html`, the HTML of the layout for the page. `context.root` is the folder of the site |
+| `files(context)` | The files that the build writes into the folder of the build, and that the dev server serves: `{ path, content }`, where `path` is a URL such as `/llms.txt`. `context.pages` gives each page that the site renders: `url`, `page` (the data of `usePage()`: `path`, `title`, `description`, `frontmatter`, `headings` and `file`), `html`, the HTML of the layout for the page, and `text`, the text of the content that the page marks with `data-search`, as the search indexes it. `context.root` is the folder of the site |
 | `vite` | More Vite plugins, such as an adapter, or a virtual module that a route imports |
 
 A route handler takes the request and the named groups of the path:
@@ -51,9 +51,10 @@ A handler that returns `undefined` gives the request to the next route that matc
 
 When a plugin has a route, the framework adds a third Vite environment, `worker`. Its entry imports the module of each route, and gives a web-standard fetch handler. The entry uses only web APIs, such as `Request`, `Response` and `URLPattern`, so it runs in Node and in a worker runtime.
 
-- `vite build` builds `client`, then `ssr`, and renders the pages. Then it writes the files of the plugins, and builds `worker` into `node_modules/.vaporpress/worker/worker.js`. The module bundles its dependencies, so it has no import.
+- `vite build` builds `client`, then `ssr`, and renders the pages. Then it writes the files of the plugins, and builds `worker` into `node_modules/.vaporpress/worker/worker.js`. The module bundles its dependencies and its dynamic imports into this one file.
 - `vite` serves each route through the module runner of the `worker` environment, before the pages. The dev server serves the files of the plugins too.
-- A site with no route has no `worker` environment, and its static build is the same as with no plugin.
+- With no route, the framework adds no `worker` environment and builds no `worker.js`.
+- In dev, the files of the plugins are ready before the first request to a route, so a route can import what `files` computed from the pages. A change to a file of the site clears the module runner of `worker`, and the next request to a route runs `files` again.
 
 `worker.js` exports:
 

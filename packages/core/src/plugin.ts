@@ -8,6 +8,8 @@ export interface RenderedPage {
   readonly page: PageData;
   /** The HTML that the layout renders for the page, without the head. */
   readonly html: string;
+  /** The text of the content that the page marks with `data-search`, as the search indexes it. */
+  readonly text: string;
 }
 
 export interface PluginFilesContext {

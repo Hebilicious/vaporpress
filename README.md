@@ -8,7 +8,7 @@ A framework for documentation sites:
 - A static HTML file for each page, which hydrates in the browser.
 - Page changes with no new document.
 - A site owns its layout, its homepage, its components and its styles, and imports the parts of the framework that it needs.
-- Plugins that write files from the built pages, add server routes and run code in the page.
+- [Plugins](packages/vaporpress/README.md#plugins).
 
 | Package | Content |
 | --- | --- |

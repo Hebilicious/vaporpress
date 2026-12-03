@@ -16,7 +16,7 @@ import type { ImageOptions } from "./images.ts";
 import { leanTemplates } from "./lean.ts";
 import { compileMarkdown } from "./markdown.ts";
 import type { MarkdownOptions } from "./markdown.ts";
-import { isServerEntry, pageUrl, prerender, renderPages } from "./prerender.ts";
+import { isServerEntry, prerender, renderPages } from "./prerender.ts";
 import type { DocumentOptions } from "./prerender.ts";
 import { searchIndexJson, searchMeta } from "./search-index.ts";
 import { devPageUrl, devSearchIndexUrl } from "./search-shared.ts";
@@ -133,6 +133,7 @@ const devDocument = (options: VaporpressOptions): string =>
 export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (options: VaporpressOptions): PluginOption[] => {
   const plugins = selectPlugins(defaults, options.plugins ?? [], options.disablePlugins ?? []);
   const hasRoutes = plugins.some((plugin) => (plugin.routes ?? []).length > 0);
+  const hasFiles = plugins.some((plugin) => plugin.files !== undefined);
   const pluginFiles = (context: { readonly root: string; readonly pages: readonly RenderedPage[] }): Promise<readonly PluginFile[]> =>
     Promise.all(plugins.map(async (plugin) => (await plugin.files?.(context)) ?? [])).then((lists) => lists.flat());
   const siteRoot = resolve(options.root ?? process.cwd());
@@ -196,9 +197,10 @@ export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (opti
                   resolve: { noExternal: true },
                   build: {
                     outDir: join(siteRoot, "node_modules/.vaporpress/worker"),
+                    manifest: false,
                     emptyOutDir: true,
                     copyPublicDir: false,
-                    rollupOptions: { input: { worker: workerEntry } },
+                    rollupOptions: { input: { worker: workerEntry }, output: { codeSplitting: false } },
                   },
                 },
               }
@@ -233,16 +235,25 @@ export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (opti
         if (!isServerEntry(entry)) throw new Error("The server entry does not export paths and render.");
         return entry;
       };
-      const devPages = async (): Promise<readonly RenderedPage[]> => (await renderPages(await loadServerEntry())).map(({ path, page, html }) => ({ url: pageUrl(path), page, html }));
+      const devPages = async (): Promise<readonly RenderedPage[]> => renderPages(await loadServerEntry());
       let devFiles: Promise<readonly PluginFile[]> | undefined;
+      const readDevFiles = (): Promise<readonly PluginFile[]> => {
+        devFiles ??= devPages().then((pages) => pluginFiles({ root: siteRoot, pages }));
+        return devFiles;
+      };
+      const worker = server.environments["worker"];
       server.watcher.on("all", () => {
         devFiles = undefined;
+        if (worker === undefined || !isRunnableDevEnvironment(worker)) return;
+        worker.moduleGraph.invalidateAll();
+        worker.runner.clearCache();
       });
       return () => {
         if (hasRoutes) {
           server.middlewares.use((request, response, next) => {
             const answer = async (): Promise<Response | undefined> => {
-              const entry: unknown = await runnerImport(server.environments["worker"], workerEntry);
+              if (hasFiles) await readDevFiles();
+              const entry: unknown = await runnerImport(worker, workerEntry);
               if (!isWorkerEntry(entry)) throw new Error("The worker entry does not export handle.");
               return entry.handle(await toRequest(request));
             };
@@ -251,12 +262,11 @@ export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (opti
               .catch(next);
           });
         }
-        if (plugins.some((plugin) => plugin.files !== undefined)) {
+        if (hasFiles) {
           server.middlewares.use((request, response, next) => {
             const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
             if (request.method !== "GET") return next();
-            devFiles ??= devPages().then((pages) => pluginFiles({ root: siteRoot, pages }));
-            void devFiles.then((files) => {
+            void readDevFiles().then((files) => {
               const file = files.find((candidate) => candidate.path === pathname);
               if (file === undefined) return next();
               response.end(file.content);

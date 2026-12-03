@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 import { leanPageChunkMarker, pageChunksId } from "./client/markers.ts";
 import type { PageData } from "./page.ts";
 import type { RenderedPage } from "./plugin.ts";
-import { searchIndexJson, searchMeta, writeSearchIndex } from "./search-index.ts";
+import { searchIndexJson, searchMeta, searchText, writeSearchIndex } from "./search-index.ts";
 
 export interface DocumentOptions {
   /** The language of every page. */
@@ -80,11 +80,17 @@ const collect = (manifest: Manifest, key: string, scripts: Set<string>, styles: 
 
 export const pageUrl = (path: string): string => (path === "/" || path === "/404" ? path : `${path}/`);
 
-export const renderPages = async (server: ServerEntry): Promise<readonly (ServerRender & { readonly path: string })[]> => {
-  const rendered: (ServerRender & { readonly path: string })[] = [];
+type RenderedRoute = ServerRender & { readonly path: string };
+
+const renderRoutes = async (server: ServerEntry): Promise<readonly RenderedRoute[]> => {
+  const rendered: RenderedRoute[] = [];
   for (const path of server.paths()) rendered.push({ path, ...(await server.render(pageUrl(path))) });
   return rendered;
 };
+
+const renderedPage = ({ path, page, html }: RenderedRoute): RenderedPage => ({ url: pageUrl(path), page, html, text: searchText(html) });
+
+export const renderPages = async (server: ServerEntry): Promise<readonly RenderedPage[]> => (await renderRoutes(server)).map(renderedPage);
 
 export const outputFile = (outDir: string, path: string): string => {
   if (path === "/404") return join(outDir, "404.html");
@@ -131,7 +137,7 @@ export const prerender = async (input: PrerenderInput): Promise<readonly Rendere
     for (const key of keys) collect(manifest, key, scripts, new Set());
     return [...scripts].filter((script) => !entryScripts.has(script));
   };
-  const rendered = await renderPages(server);
+  const rendered = await renderRoutes(server);
   const pageChunks: Record<string, readonly string[]> = {};
   for (const { path, page } of rendered) {
     const file = input.routeFiles.get(path);
@@ -173,5 +179,5 @@ export const prerender = async (input: PrerenderInput): Promise<readonly Rendere
     await mkdir(dirname(output), { recursive: true });
     await writeFile(output, meta === "" ? page.html : page.html.replace("</head>", `${meta}</head>`));
   }
-  return rendered.map(({ path, page, html }) => ({ url: pageUrl(path), page, html }));
+  return rendered.map(renderedPage);
 };

@@ -72,15 +72,15 @@ The routes are the routes of `vue-router/unplugin`: each page is a dynamic impor
 
 **Chosen: a vaporpress plugin is a plain object in the option `plugins` of `vaporpress()`** (`src/plugin.ts`). The fields are `name`, `enhance`, `routes`, `files` and `vite`. The framework knows every plugin when `vaporpress()` runs, so:
 
-- It adds the `worker` environment in the `config` hook only when a plugin has a route. A site with no route builds the same output as with no plugin.
+- It adds the `worker` environment in the `config` hook only when a plugin has a route. With no route, the framework builds no `worker` environment.
 - `virtual:vaporpress/app` imports the `enhance` module of each plugin, and gives the site with an `enhance` that runs them before `enhance` of the site. With no `enhance` module, the virtual module is the same re-export as with no plugin, so the client chunks do not change.
 - `virtual:vaporpress/routes` imports the module of each route. The entry of `worker` (`src/worker/entry.ts`) matches each request with `URLPattern`.
-- `buildApp` builds `client` and `ssr`, renders the pages, writes the files of the plugins, then builds `worker`. The files of a plugin come from the rendered pages, and a route can import what a plugin computed from them.
+- `buildApp` builds `client` and `ssr`, renders the pages, writes the files of the plugins, then builds `worker`. The files of a plugin come from the rendered pages, and a route can import what a plugin computed from them, for example through a virtual module. In dev, a route request waits for the files of the plugins before it imports the entry of `worker`, and a change in the watcher clears the module graph and the runner of `worker`. So the route reads the same data in dev as in the build, with no second hook.
 - The dev server imports the entries of `ssr` and `worker` through their module runners (`environment.runner.import`). A middleware turns a request of Node into a `Request` before the pages. The `vaporpress` package is `createVaporpress(defaultPlugins)`, and `disablePlugins` removes a default plugin by its name.
 
 **Rejected: a vaporpress plugin is a Vite plugin with an `api.vaporpress` object.** The framework sees the Vite plugins only in `configResolved`, after the `config` hook must declare the `worker` environment. So the framework must walk the raw, nested and async `plugins` list of the Vite configuration to know if a route exists, and a site turns a default plugin off by a filter on an array of Vite plugins. The code fights the order of the hooks of Vite.
 
-**Chosen: the worker routes are a third environment of Vite, with a web-standard fetch handler.** The Environment API builds and runs each environment with its own conditions and its own module graph. The bundle has no import, so an adapter takes `worker.js` as it is. The dev server runs the same entry through the module runner, with hot updates.
+**Chosen: the worker routes are a third environment of Vite, with a web-standard fetch handler.** The Environment API builds and runs each environment with its own conditions and its own module graph. The build turns code splitting off for `worker`, so `worker.js` is one file with no import, and an adapter takes it as it is. The dev server runs the same entry through the module runner, with hot updates.
 
 ### Page changes
 

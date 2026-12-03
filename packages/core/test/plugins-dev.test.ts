@@ -8,7 +8,7 @@ import { createServer } from "vite";
 const fixture = fileURLToPath(new URL("./plugin-fixture/", import.meta.url));
 
 describe("the plugins of a site, in the dev server", () => {
-  test("answers a worker route through the module runner, serves the files of a plugin, and runs its enhance module", async () => {
+  test("answers a worker route through the module runner with the data of the rendered pages, serves the files of a plugin, and runs its enhance module", async () => {
     const browser = await chromium.launch();
     const server = await createServer({ configFile: join(fixture, "vite.config.ts"), server: { port: 0 }, logLevel: "warn" });
     await server.listen();
@@ -17,6 +17,7 @@ describe("the plugins of a site, in the dev server", () => {
       assert.ok(url !== undefined);
       const hello = await fetch(`${url}api/hello/ada`, { method: "POST", body: "{}" });
       assert.deepEqual(await hello.json(), { hello: "ada", method: "POST" });
+      assert.equal(await (await fetch(`${url}api/text/other`)).text(), "Other Text of the other page.");
       assert.equal(await (await fetch(`${url}pages.txt`)).text(), "/ Home\n/other/ Other");
       assert.equal((await fetch(`${url}off.txt`, { headers: { accept: "text/plain" } })).status, 404);
       const page = await browser.newPage();
