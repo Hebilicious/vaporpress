@@ -1,6 +1,6 @@
 # Agent instructions
 
-This repository contains vaporpress, a framework for documentation sites. Read [README.md](README.md) and [packages/vaporpress/README.md](packages/vaporpress/README.md) first.
+This repository contains vaporpress, a framework for documentation sites. Read [README.md](README.md), [packages/vaporpress/README.md](packages/vaporpress/README.md) and [CONTRIBUTING.md](CONTRIBUTING.md) first.
 
 We use Quadratique for issues: every task is an issue there. Use the `quadratique` skill (`.agents/skills/quadratique/SKILL.md`) for anything about tasks.
 
@@ -25,7 +25,8 @@ When a design decision is made for something that does not exist yet, build it. 
 - Fix the cause of a problem, not its symptom.
 - Commits have no AI attribution.
 - Each published package has the license file of the repository, and a task in `moon run verify` that builds or packages it the way that its registry receives it.
-- When a change adds or changes a feature that a user of vaporpress sees, update each document that describes that feature, in the same pull request: the root [README.md](README.md) and the README of each package that the change touches.
+- Each document has one reader. The root [README.md](README.md) and the README of each package are for the users of vaporpress: what it does, how to install it, use it and deploy it. [CONTRIBUTING.md](CONTRIBUTING.md) is for contributors: the setup, the checks, the layout, the tests and the design decisions. This file is for agents. Do not write the same text in two documents: link to it.
+- When a change adds or changes a feature that a user of vaporpress sees, update each document that describes that feature, in the same pull request: the root [README.md](README.md) and the README of each package that the change touches. When a change adds or changes something that a contributor sees, such as a check, a test file, the layout or a design decision, update [CONTRIBUTING.md](CONTRIBUTING.md) in the same pull request.
 
 ## Verification
 
@@ -42,16 +43,9 @@ Verify each change against what it must do. Do not hunt for edge cases until a r
 
 Give each round of work to a new subagent, with the full scope in its brief: what the user asked for, the acceptance checks, the earlier findings, and the branch. Do not add work to a subagent that already returned.
 
-| Role | Model |
-| --- | --- |
-| Adversarial panel | Codex `gpt-6.1-sol` with reasoning `high`, and Claude Opus 5.5, through `delegate_task` |
-| Implementer | Claude Opus 5.5 with medium effort: the `opus-medium` agent |
-| Verifier | A model that did not write the code |
-
 ## Checks
 
-- `moon run verify` runs every check: the lint, the type checks and the tests. Run it in the worktree before you hand off a pull request.
-- CI (`.github/workflows/ci.yml`) runs `moon run verify` on each pull request and on each push to `main`. The `moon run verify` and `semantic` checks are required to merge.
+[CONTRIBUTING.md](CONTRIBUTING.md#checks) lists the checks. Run `moon run verify` in the worktree before you hand off a pull request. The `moon run verify` and `semantic` checks are required to merge.
 
 ## Branches and pull requests
 
