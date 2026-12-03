@@ -20,6 +20,7 @@ moon run verify
 | `packages/acidcat/` | `@vaporpress/acidcat`: the default plugin that gives the pages to agents with AcidCat, its test and its fixture site |
 | `packages/cloudflare/` | `@vaporpress/cloudflare`: the adapter for Cloudflare Workers, its test and the fixture site that the test builds |
 | `packages/vaporpress/` | `vaporpress`: `@vaporpress/core` with the default plugins, and its test |
+| `skills/vaporpress/` | The agent skill for the users of vaporpress: how to build, check and deploy a docs site with the npm packages. `.agents/skills/vaporpress` is a link to it, so the agents of the repository load it too. `gh skill publish` and `gh skill install` do not read `.agents/skills/` by default, so the files are in `skills/` |
 | `patches/` | The patches of Vue that `patchedDependencies` in `pnpm-workspace.yaml` applies. [Patched dependencies](packages/vaporpress/README.md#patched-dependencies) tells why |
 | `scripts/` | The checks of the repository that are not a package, the install check of the npm packages (`check-npm-install.ts`), and the publish script (`publish-npm.ts`) |
 | `.moon/tasks/npm-package.yml` | The `build` task of each npm package |
