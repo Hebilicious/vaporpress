@@ -1,8 +1,21 @@
 {
   "name": "@vaporpress/core",
   "version": "0.0.0",
-  "private": true,
+  "description": "The framework of vaporpress, with no default plugins: Markdown pages, Vue in Vapor mode, static pages that hydrate, and the plugin API.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hebilicious/vaporpress.git",
+    "directory": "packages/core"
+  },
   "type": "module",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "engines": {
+    "node": ">=26"
+  },
   "dependencies": {
     "@vitejs/plugin-vue": "catalog:",
     "@vue/compiler-sfc": "catalog:",
@@ -10,9 +23,7 @@
     "hast-util-from-html": "catalog:",
     "minisearch": "catalog:",
     "satteri": "catalog:",
-    "vite": "catalog:",
     "sharp": "catalog:",
-    "vue": "catalog:",
     "vue-router": "catalog:",
     "yaml": "catalog:"
   },
@@ -20,7 +31,13 @@
     "@types/hast": "catalog:",
     "@types/node": "catalog:",
     "playwright": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vue": "catalog:"
+  },
+  "peerDependencies": {
+    "vite": "catalog:peers",
+    "vue": "catalog:peers"
   },
   "exports": {
     "./vite": "./src/vite.ts",
@@ -28,6 +45,40 @@
     "./behaviors": "./src/behaviors/index.ts",
     "./markdown": "./src/markdown.ts",
     "./data": "./src/data.ts",
-    "./search": "./src/search.ts"
+    "./search": "./src/search.ts",
+    "./image": "./src/image-module.d.ts"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true,
+    "exports": {
+      "./vite": {
+        "types": "./dist/vite.d.ts",
+        "default": "./dist/vite.js"
+      },
+      "./client": {
+        "types": "./dist/client/index.d.ts",
+        "default": "./src/client/index.ts"
+      },
+      "./behaviors": {
+        "types": "./dist/behaviors/index.d.ts",
+        "default": "./src/behaviors/index.ts"
+      },
+      "./markdown": {
+        "types": "./dist/markdown.d.ts",
+        "default": "./dist/markdown.js"
+      },
+      "./data": {
+        "types": "./dist/data.d.ts",
+        "default": "./dist/data.js"
+      },
+      "./search": {
+        "types": "./dist/search.d.ts",
+        "default": "./src/search.ts"
+      },
+      "./image": {
+        "types": "./src/image-module.d.ts"
+      }
+    }
   }
 }

@@ -14,7 +14,8 @@ const capabilitiesModule = "virtual:vaporpress-acidcat/capabilities";
 const resolvedCapabilitiesModule = `\0${capabilitiesModule}`;
 const contentModule = "virtual:vaporpress-acidcat/content";
 const resolvedContentModule = `\0${contentModule}`;
-const source = (file: string): string => fileURLToPath(new URL(file, import.meta.url));
+// The npm package runs this module from dist/, and Vite compiles the modules from the sources in src/.
+const source = (file: string): string => fileURLToPath(new URL(`../src/${file}`, import.meta.url));
 
 /** Serves the pages of the site to agents over WebMCP, MCP and HTTP. */
 export const acidcat = (options: AcidCatOptions = {}): VaporpressPlugin => {
@@ -22,8 +23,8 @@ export const acidcat = (options: AcidCatOptions = {}): VaporpressPlugin => {
   let content: SiteContent | undefined;
   return definePlugin({
     name: "acidcat",
-    enhance: source("./enhance.ts"),
-    routes: [{ path: "/*", module: source("./worker.ts") }],
+    enhance: source("enhance.ts"),
+    routes: [{ path: "/*", module: source("worker.ts") }],
     files: ({ pages }) => {
       content = siteContent(pages);
       return agentFiles(content);

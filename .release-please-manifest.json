@@ -1,0 +1,6 @@
+{
+  "packages/core": "0.0.0",
+  "packages/acidcat": "0.0.0",
+  "packages/vaporpress": "0.0.0",
+  "packages/cloudflare": "0.0.0"
+}

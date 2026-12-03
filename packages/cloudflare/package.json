@@ -1,8 +1,21 @@
 {
   "name": "@vaporpress/cloudflare",
   "version": "0.0.0",
-  "private": true,
+  "description": "The adapter that packages a vaporpress site for cf deploy --prebuilt: the worker routes in a Worker, and the pages as its assets.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hebilicious/vaporpress.git",
+    "directory": "packages/cloudflare"
+  },
   "type": "module",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "engines": {
+    "node": ">=26"
+  },
   "dependencies": {
     "@vaporpress/core": "workspace:*",
     "cf": "catalog:"
@@ -15,7 +28,20 @@
     "vite": "catalog:",
     "vue": "catalog:"
   },
+  "peerDependencies": {
+    "vite": "catalog:peers"
+  },
   "exports": {
     ".": "./src/index.ts"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true,
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
   }
 }

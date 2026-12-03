@@ -14,7 +14,15 @@ The `vaporpress` package is [`@vaporpress/core`](../core/README.md) with the def
 
 ## Install
 
-Add `vaporpress`, `vue` and `vite` to the dependencies of the site. The site also applies the patches of Vue that [Patched dependencies](#patched-dependencies) lists.
+Add `vaporpress`, `vue` and `vite` to the dependencies of the site:
+
+```sh
+pnpm add vaporpress vue@3.6.0-rc.17 vite
+```
+
+`vite` and `vue` are peer dependencies of vaporpress: the framework uses the Vite and the Vue of the site. vaporpress accepts Vite 8.3.8 or a later Vite 8. Vue 3.6 is a release candidate, so `pnpm add vue` without a version installs Vue 3.5, which has no Vapor mode. Install the version of Vue that the patches below apply to.
+
+vaporpress needs Node.js 26 or later. The site also applies the patches of Vue that [Patched dependencies](#patched-dependencies) lists.
 
 ### Patched dependencies
 

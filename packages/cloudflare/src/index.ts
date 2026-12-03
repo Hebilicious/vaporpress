@@ -78,7 +78,7 @@ export const cloudflare = (options: CloudflareOptions): VaporpressPlugin =>
           }
           await writeFile(
             join(output, "v1/config.json"),
-            JSON.stringify({ producer: { name: "@vaporpress/cloudflare", version: "0.0.0" }, buildContext: { isPreview: process.env["CLOUDFLARE_PREVIEW_BUILD"] === "true" } }),
+            JSON.stringify({ producer: { name: "@vaporpress/cloudflare", version: "0.0.0" }, buildContext: { isPreview: process.env["CLOUDFLARE_PREVIEW_BUILD"] === "true" } }), // x-release-please-version
           );
         },
       },

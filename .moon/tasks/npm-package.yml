@@ -1,0 +1,9 @@
+inheritedBy:
+  tags: ["npm-package"]
+
+tasks:
+  build:
+    description: "Compile the sources into dist/ with tsc: JavaScript for the modules that Node loads, and the declarations of each module."
+    script: "rm -rf dist && tsc -p tsconfig.build.json"
+    inputs: ["src/**/*", "tsconfig.build.json", "/tsconfig.npm.json", "/tsconfig.base.json"]
+    outputs: ["dist/**/*"]

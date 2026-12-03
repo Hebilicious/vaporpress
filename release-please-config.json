@@ -1,0 +1,37 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "9f042108b92d2b274cbeff1635d933b154edb336",
+  "bump-minor-pre-major": true,
+  "initial-version": "0.1.0",
+  "always-update": true,
+  "group-pull-request-title-pattern": "chore(release): release ${branch}",
+  "pull-request-header": "Merge this pull request to release the packages below. The tag `npm/v<version>` then starts release-npm.yml, which publishes each package to npm.",
+  "include-v-in-tag": false,
+  "tag-separator": "@",
+  "changelog-sections": [
+    { "type": "feat", "section": "Features" },
+    { "type": "fix", "section": "Bug Fixes" },
+    { "type": "perf", "section": "Performance Improvements" },
+    { "type": "revert", "section": "Reverts" },
+    { "type": "docs", "section": "Documentation", "hidden": true },
+    { "type": "style", "section": "Styles", "hidden": true },
+    { "type": "refactor", "section": "Code Refactoring" },
+    { "type": "test", "section": "Tests", "hidden": true },
+    { "type": "build", "section": "Build System", "hidden": true },
+    { "type": "ci", "section": "Continuous Integration", "hidden": true },
+    { "type": "chore", "section": "Miscellaneous Chores", "hidden": true }
+  ],
+  "packages": {
+    "packages/core": { "release-type": "node", "component": "@vaporpress/core" },
+    "packages/acidcat": { "release-type": "node", "component": "@vaporpress/acidcat" },
+    "packages/vaporpress": { "release-type": "node", "component": "vaporpress" },
+    "packages/cloudflare": { "release-type": "node", "component": "@vaporpress/cloudflare", "extra-files": ["src/index.ts"] }
+  },
+  "plugins": [
+    {
+      "type": "linked-versions",
+      "groupName": "npm",
+      "components": ["@vaporpress/core", "@vaporpress/acidcat", "vaporpress", "@vaporpress/cloudflare"]
+    }
+  ]
+}

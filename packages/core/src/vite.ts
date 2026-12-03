@@ -64,9 +64,10 @@ export interface ExtraPage {
   readonly file: string;
 }
 
-const clientEntry = fileURLToPath(new URL("./client/entry-client.ts", import.meta.url));
-const serverEntry = fileURLToPath(new URL("./client/entry-server.ts", import.meta.url));
-const workerEntry = fileURLToPath(new URL("./worker/entry.ts", import.meta.url));
+// The npm package runs this module from dist/, and Vite compiles the entries from the sources in src/.
+const clientEntry = fileURLToPath(new URL("../src/client/entry-client.ts", import.meta.url));
+const serverEntry = fileURLToPath(new URL("../src/client/entry-server.ts", import.meta.url));
+const workerEntry = fileURLToPath(new URL("../src/worker/entry.ts", import.meta.url));
 const appModule = "virtual:vaporpress/app";
 const resolvedAppModule = `\0${appModule}`;
 const routesModule = "virtual:vaporpress/routes";

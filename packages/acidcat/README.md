@@ -2,7 +2,11 @@
 
 A plugin of vaporpress that gives the pages of a site to agents. It uses [AcidCat](https://www.npmjs.com/package/@acid-cat/core-ts) (`@acid-cat/core-ts`). The `vaporpress` package turns it on by default. [`packages/vaporpress/README.md`](../vaporpress/README.md#agents) tells how a site turns it off or adds a capability.
 
-The package is private, and it is not on npm yet.
+`vaporpress` installs it. A site that uses `@vaporpress/core` with no default plugins installs it from npm:
+
+```sh
+pnpm add @vaporpress/acidcat
+```
 
 ## What a site gets
 

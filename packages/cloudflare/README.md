@@ -2,11 +2,15 @@
 
 The adapter that packages a vaporpress site for Cloudflare Workers. The worker routes of the plugins go in a Worker, and the folder of the build goes in as its static assets. The output is the Build Output of [`cf`](https://www.npmjs.com/package/cf), the Cloudflare CLI, for `cf deploy --prebuilt` and `cf previews deploy --prebuilt`.
 
-The package is private, and it is not on npm yet.
-
 ## Install
 
 Add `@vaporpress/cloudflare` to the dependencies of the site. It installs `cf` too.
+
+```sh
+pnpm add @vaporpress/cloudflare
+```
+
+`vite` is a peer dependency: the adapter uses the Vite of the site.
 
 ## Configure
 
