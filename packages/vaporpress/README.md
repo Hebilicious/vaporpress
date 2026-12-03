@@ -14,7 +14,7 @@ Add `vaporpress`, `vue` and `vite` to the dependencies of the site. The site als
 
 ### Patched dependencies
 
-vaporpress needs two patches of Vue 3.6.0-rc.17 until a Vue release has the fixes. Copy the two files of [`patches/`](../../patches/) into the site, and apply them with `patchedDependencies` of pnpm:
+vaporpress needs two patches of Vue 3.6.0-rc.17 until a Vue release has the fixes. Copy the two files of [`patches/`](https://github.com/Hebilicious/vaporpress/tree/main/patches) into the site, and apply them with `patchedDependencies` of pnpm:
 
 ```yaml
 # pnpm-workspace.yaml
@@ -23,8 +23,8 @@ patchedDependencies:
   "@vue/server-renderer@3.6.0-rc.17": patches/@vue__server-renderer@3.6.0-rc.17.patch
 ```
 
-- [`@vue__runtime-vapor@3.6.0-rc.17.patch`](../../patches/@vue__runtime-vapor@3.6.0-rc.17.patch): `defineVaporAsyncComponent` marks its `useId` boundary in `setup()`, and hydration runs that `setup()` only when the loader resolves. So in the browser, the `useId` counter moves in the order that the loaders resolve, and an id in an async component can differ from the id in the HTML of the server. The patch marks the boundary when hydration starts, and in `setup()` only when the component does not hydrate. It changes `dist/runtime-vapor.esm-bundler.js`, the build that Vite bundles for the browser. The [reproduction](https://github.com/Hebilicious/vue-vapor-async-useid-repro) shows the bug. Vue tracks it in [issue 16537](https://github.com/vuejs/core/issues/16537), and [pull request 16538](https://github.com/vuejs/core/pull/16538) fixes it.
-- [`@vue__server-renderer@3.6.0-rc.17.patch`](../../patches/@vue__server-renderer@3.6.0-rc.17.patch): `ssrGetDirectiveProps` calls `getSSRProps` only when a directive is not a function. A Vapor directive is always a function, so the server skips the SSR props of such a directive. The patch calls `getSSRProps` on each directive that has it. The [reproduction](https://github.com/Hebilicious/vue-vapor-ssr-directive-repro) shows the bug, and [pull request 4](https://github.com/Hebilicious/core/pull/4) proposes the fix.
+- [`@vue__runtime-vapor@3.6.0-rc.17.patch`](https://github.com/Hebilicious/vaporpress/blob/main/patches/@vue__runtime-vapor@3.6.0-rc.17.patch): `defineVaporAsyncComponent` marks its `useId` boundary in `setup()`, and hydration runs that `setup()` only when the loader resolves. So in the browser, the `useId` counter moves in the order that the loaders resolve, and an id in an async component can differ from the id in the HTML of the server. The patch marks the boundary when hydration starts, and in `setup()` only when the component does not hydrate. It changes `dist/runtime-vapor.esm-bundler.js`, the build that Vite bundles for the browser. The [reproduction](https://github.com/Hebilicious/vue-vapor-async-useid-repro) shows the bug. Vue tracks it in [issue 16537](https://github.com/vuejs/core/issues/16537), and [pull request 16538](https://github.com/vuejs/core/pull/16538) fixes it.
+- [`@vue__server-renderer@3.6.0-rc.17.patch`](https://github.com/Hebilicious/vaporpress/blob/main/patches/@vue__server-renderer@3.6.0-rc.17.patch): `ssrGetDirectiveProps` calls `getSSRProps` only when a directive is not a function. A Vapor directive is always a function, so the server skips the SSR props of such a directive. The patch calls `getSSRProps` on each directive that has it. The [reproduction](https://github.com/Hebilicious/vue-vapor-ssr-directive-repro) shows the bug, and [pull request 4](https://github.com/Hebilicious/core/pull/4) proposes the fix.
 
 When a Vue release has a fix, remove its patch and its entry in `patchedDependencies`.
 
