@@ -1,6 +1,7 @@
 projects:
   workspace: "."
   acidcat: "packages/acidcat"
+  cloudflare: "packages/cloudflare"
   core: "packages/core"
   vaporpress: "packages/vaporpress"
 

@@ -430,7 +430,11 @@ The options of Vite apply too. With `build.cssCodeSplit: false`, Vite writes one
 
 Run `vite build`, and serve `dist/` from a static host. `404.html` is the page for the paths that have no page.
 
-When a plugin adds server routes, the site also needs an adapter for its platform. [The worker environment](../core/README.md#the-worker-environment) tells what the build gives to an adapter.
+When a plugin adds server routes, the site also needs an adapter for its platform:
+
+- Cloudflare Workers: [`@vaporpress/cloudflare`](../cloudflare/README.md) puts the routes in a Worker and the pages in its assets, for `cf deploy --prebuilt` and `cf previews deploy --prebuilt`.
+
+[The worker environment](../core/README.md#the-worker-environment) tells what the build gives to an adapter.
 
 ## Roadmap
 

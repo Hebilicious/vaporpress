@@ -34,6 +34,10 @@ export interface WorkerRoute {
 export interface RouteContext {
   /** The named groups of the pathname that matched the route. */
   readonly params: Readonly<Record<string, string | undefined>>;
+  /** The bindings of the platform, such as the `env` of a Cloudflare Worker. The adapter of the platform gives them. In dev, it is `undefined`. */
+  readonly env: unknown;
+  /** The execution context of the platform, such as the `ctx` of a Cloudflare Worker, with `waitUntil`. In dev, it is `undefined`. */
+  readonly ctx: unknown;
 }
 
 /** Answers a request of a worker route. `undefined` gives the request to the next route that matches. */
@@ -75,8 +79,10 @@ export const appModuleCode = (app: string, plugins: readonly VaporpressPlugin[])
   ].join("\n");
 };
 
+export const pluginRoutes = (plugins: readonly VaporpressPlugin[]): readonly WorkerRoute[] => plugins.flatMap((plugin) => plugin.routes ?? []);
+
 export const routesModuleCode = (plugins: readonly VaporpressPlugin[]): string => {
-  const routes = plugins.flatMap((plugin) => plugin.routes ?? []);
+  const routes = pluginRoutes(plugins);
   return [
     ...routes.map((route, index) => `import handler${index} from ${JSON.stringify(route.module)};`),
     `export const routes = [${routes.map((route, index) => `{ path: ${JSON.stringify(route.path)}, handler: handler${index} }`).join(", ")}];`,

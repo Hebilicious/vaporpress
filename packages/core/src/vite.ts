@@ -20,7 +20,7 @@ import { isServerEntry, prerender, renderPages } from "./prerender.ts";
 import type { DocumentOptions } from "./prerender.ts";
 import { searchIndexJson, searchMeta } from "./search-index.ts";
 import { devPageUrl, devSearchIndexUrl } from "./search-shared.ts";
-import { appModuleCode, routesModuleCode, selectPlugins } from "./plugin.ts";
+import { appModuleCode, pluginRoutes, routesModuleCode, selectPlugins } from "./plugin.ts";
 import type { PluginFile, RenderedPage, VaporpressPlugin } from "./plugin.ts";
 
 export type { BuildFiles } from "./prerender.ts";
@@ -134,7 +134,7 @@ const devDocument = (options: VaporpressOptions): string =>
 /** Makes the `vaporpress` function of a package whose default plugins are `defaults`. A site turns a default plugin off with `disablePlugins`. */
 export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (options: VaporpressOptions): PluginOption[] => {
   const plugins = selectPlugins(defaults, options.plugins ?? [], options.disablePlugins ?? []);
-  const hasRoutes = plugins.some((plugin) => (plugin.routes ?? []).length > 0);
+  const hasRoutes = pluginRoutes(plugins).length > 0;
   const hasFiles = plugins.some((plugin) => plugin.files !== undefined);
   const pluginFiles = (context: { readonly root: string; readonly pages: readonly RenderedPage[] }): Promise<readonly PluginFile[]> =>
     Promise.all(plugins.map(async (plugin) => (await plugin.files?.(context)) ?? [])).then((lists) => lists.flat());
@@ -315,7 +315,10 @@ export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (opti
       });
       await writePluginFiles(outDir, await pluginFiles({ root: siteRoot, pages }));
       const worker = builder.environments["worker"];
-      if (worker !== undefined) await builder.build(worker);
+      if (worker !== undefined) {
+        await builder.build(worker);
+        await writeFile(join(resolve(siteRoot, worker.config.build.outDir), "routes.json"), JSON.stringify(pluginRoutes(plugins).map((route) => route.path)));
+      }
       await options.afterBuild?.(outDir);
     },
   };
