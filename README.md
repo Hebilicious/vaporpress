@@ -10,6 +10,7 @@ A framework for documentation sites:
 - A site owns its layout, its homepage, its components and its styles, and imports the parts of the framework that it needs.
 - [Plugins](packages/vaporpress/README.md#plugins).
 - [The pages of the site for agents](packages/vaporpress/README.md#agents).
+- [A sitemap, `robots.txt`, `llms.txt`, the head links and a social card for each page](packages/vaporpress/README.md#site-files), from the public URL of the site.
 
 | Package | Content |
 | --- | --- |

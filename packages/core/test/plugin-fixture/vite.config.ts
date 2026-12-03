@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
-import { createVaporpress, definePlugin } from "@vaporpress/core/vite";
+import { createVaporpress, definePlugin, siteFiles } from "@vaporpress/core/vite";
 
 const textsModule = "virtual:fixture/texts";
 let texts: Record<string, string> = {};
@@ -28,10 +28,25 @@ const offPlugin = definePlugin({
   files: () => [{ path: "/off.txt", content: "on" }],
 });
 
-const vaporpress = createVaporpress([fixturePlugin, offPlugin]);
+const vaporpress = createVaporpress([fixturePlugin, offPlugin, siteFiles()]);
 const root = fileURLToPath(new URL(".", import.meta.url));
+const site = "https://plugins.test";
+const redCard = () => '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="315"><rect width="600" height="315" fill="#ff0000"/></svg>';
 
-export default defineConfig({
+const sitePlugins = {
+  custom: [siteFiles({ site, card: redCard })],
+  strict: [siteFiles({ strict: true })],
+  off: [],
+} as const;
+
+export default defineConfig(({ mode }) => ({
   cacheDir: `${root}node_modules/.vite`,
-  plugins: vaporpress({ root, app: "src/app.ts", disablePlugins: ["fixture-off"] }),
-});
+  publicDir: mode === "custom" ? "public-custom" : "public",
+  build: { outDir: `dist/${mode}` },
+  plugins: vaporpress({
+    root,
+    app: "src/app.ts",
+    plugins: mode === "custom" || mode === "strict" || mode === "off" ? sitePlugins[mode] : [siteFiles({ site, contentSignal: { search: true, "ai-train": false } })],
+    disablePlugins: mode === "off" ? ["fixture-off", "site-files"] : ["fixture-off"],
+  }),
+}));

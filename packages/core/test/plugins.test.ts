@@ -5,22 +5,32 @@ import { after, before, describe, test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { chromium } from "playwright";
 import type { Browser } from "playwright";
-import { createBuilder } from "vite";
+import sharp from "sharp";
+import { createBuilder, createLogger } from "vite";
 import { serve } from "./static-server.ts";
 
 const fixture = fileURLToPath(new URL("./plugin-fixture/", import.meta.url));
-const dist = join(fixture, "dist");
+const dist = join(fixture, "dist/production");
+const site = "https://plugins.test";
+const warnings: string[] = [];
+let strictBuild: Promise<void> | undefined;
+
+const build = async (mode: string): Promise<void> => {
+  const logger = createLogger("warn");
+  logger.warn = (message) => warnings.push(message);
+  const builder = await createBuilder({ configFile: join(fixture, "vite.config.ts"), mode, logLevel: "warn", customLogger: logger });
+  await builder.buildApp();
+};
 
 let origin = "";
 let browser: Browser | undefined;
 let close: (() => void) | undefined;
 
 before(async () => {
-  const builder = await createBuilder({ configFile: join(fixture, "vite.config.ts"), logLevel: "warn" });
-  await builder.buildApp();
-  const site = await serve(dist);
-  origin = site.origin;
-  close = () => site.server.close();
+  await build("production");
+  const files = await serve(dist);
+  origin = files.origin;
+  close = () => files.server.close();
   browser = await chromium.launch();
 });
 
@@ -57,5 +67,73 @@ describe("the plugins of a site, in the build", () => {
     await page.waitForSelector('html[data-plugin-saw="/"]');
     await page.click("text=Other");
     await page.waitForSelector('html[data-plugin-saw="/other/"]');
+  });
+});
+
+const readDist = (mode: string, path: string): Promise<string> => readFile(join(fixture, "dist", mode, path), "utf8");
+const exists = (path: string): Promise<boolean> => access(path).then(() => true, () => false);
+
+describe("the site-files plugin", () => {
+  before(async () => {
+    await build("custom");
+    await build("off");
+    strictBuild = build("strict");
+    await strictBuild.catch(() => undefined);
+  });
+
+  test("writes the sitemap with an absolute URL for each page but the 404 page, and robots.txt with the Sitemap line", async () => {
+    assert.equal(await readDist("production", "sitemap-index.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<sitemap><loc>${site}/sitemap-0.xml</loc></sitemap>\n</sitemapindex>\n`);
+    assert.equal(await readDist("production", "sitemap-0.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>${site}/</loc></url>\n<url><loc>${site}/other/</loc></url>\n</urlset>\n`);
+    assert.equal(await readDist("production", "robots.txt"), `User-agent: *\nContent-Signal: search=yes, ai-train=no\nAllow: /\n\nSitemap: ${site}/sitemap-index.xml\n`);
+  });
+
+  test("a robots.txt in the public folder replaces the generated one", async () => {
+    assert.equal(await readDist("custom", "robots.txt"), "User-agent: *\nDisallow: /\n");
+  });
+
+  test("adds the canonical link and the Open Graph tags to the head of each page, after the tags of the site, and the browser updates them on a page change", async () => {
+    const other = await readDist("production", "other/index.html");
+    for (const tag of [
+      `<link rel="canonical" href="${site}/other/" data-page-head>`,
+      `<meta property="og:url" content="${site}/other/" data-page-head>`,
+      '<meta property="og:title" content="Other" data-page-head>',
+      `<meta property="og:image" content="${site}/og/other.png" data-page-head>`,
+      `<meta name="twitter:image" content="${site}/og/other.png" data-page-head>`,
+    ]) assert.ok(other.includes(tag), tag);
+    assert.equal(other.match(/property="og:type"/g)?.length, 1, "The og:type of the site wins.");
+    const home = await readDist("production", "index.html");
+    assert.ok(home.includes('<meta property="og:description" content="The home of the plugin fixture." data-page-head>'));
+    assert.ok(home.includes(`<meta property="og:image" content="${site}/home-card.png" data-page-head>`), "The image of the frontmatter wins.");
+    assert.ok(browser);
+    const page = await browser.newPage();
+    await page.goto(`${origin}/`);
+    await page.click("text=Other");
+    await page.waitForFunction(() => document.querySelector('link[rel="canonical"]')?.getAttribute("href")?.endsWith("/other/") === true);
+    assert.equal(await page.getAttribute('meta[property="og:image"]', "content"), `${site}/og/other.png`);
+    await page.close();
+  });
+
+  test("renders a social card of 1200 by 630 pixels for each page with no image in its frontmatter, from the template of the site when it gives one", async () => {
+    const card = await sharp(join(dist, "og/other.png")).metadata();
+    assert.deepEqual([card.format, card.width, card.height], ["png", 1200, 630]);
+    assert.equal(await exists(join(dist, "og/index.png")), false);
+    const { dominant } = await sharp(join(fixture, "dist/custom/og/other.png")).stats();
+    assert.ok(dominant.r > 200 && dominant.g < 50 && dominant.b < 50, "The card of the custom build is the red card of the template.");
+  });
+
+  test("writes llms.txt, llms-full.txt and the Markdown of each page", async () => {
+    assert.equal(await readDist("production", "other/index.md"), "# Other\n\nText of the other page.\n");
+    assert.match(await readDist("production", "llms.txt"), /^# Home\n\n> The home of the plugin fixture\.\n\n## Pages\n\n- \[Home\]\(\/index\.md\): The home of the plugin fixture\.\n- \[Other\]\(\/other\/index\.md\)\n/);
+    assert.match(await readDist("production", "llms-full.txt"), /# Home[\s\S]*---\n\n# Other/);
+  });
+
+  test("warns about a page with no description, and fails the build with the strict option", async () => {
+    assert.ok(warnings.includes("site-files: /other/ has no meta description."), warnings.join("\n"));
+    await assert.rejects(strictBuild ?? Promise.resolve(), /site-files: the plugin has no site option[\s\S]*site-files: \/other\/ has no meta description\./);
+  });
+
+  test("a site that turns the plugin off has none of its files and none of its links", async () => {
+    for (const file of ["robots.txt", "sitemap-index.xml", "sitemap-0.xml", "llms.txt", "llms-full.txt", "other/index.md", "og/other.png"]) assert.equal(await exists(join(fixture, "dist/off", file)), false, file);
+    assert.doesNotMatch(await readDist("off", "other/index.html"), /canonical|og:url/);
   });
 });

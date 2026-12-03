@@ -2,8 +2,9 @@ import { isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { definePlugin } from "@vaporpress/core/vite";
 import type { VaporpressPlugin } from "@vaporpress/core/vite";
+import { contentPath } from "./app.ts";
 import type { SiteContent } from "./app.ts";
-import { agentFiles, siteContent } from "./files.ts";
+import { siteContent } from "./files.ts";
 
 export interface AcidCatOptions {
   /** A module whose default export is the list of the capabilities of the site, from `defineCapabilities`. The path is relative to the root of the site. */
@@ -27,7 +28,7 @@ export const acidcat = (options: AcidCatOptions = {}): VaporpressPlugin => {
     routes: [{ path: "/*", module: source("worker.ts") }],
     files: ({ pages }) => {
       content = siteContent(pages);
-      return agentFiles(content);
+      return [{ path: contentPath, content: JSON.stringify(content) }];
     },
     vite: {
       name: "vaporpress:acidcat",

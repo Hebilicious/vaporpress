@@ -26,14 +26,7 @@ The app serves the capabilities to the target `agents` on three surfaces:
 | MCP | `/mcp`, with the Server Card at `/mcp/server-card` |
 | HTTP | `POST /api/capabilities/<id>`, and the catalog at `GET /api/catalog` |
 
-The build writes these files into the folder of the build:
-
-| File | Content |
-| --- | --- |
-| `<path>/index.md` | The Markdown of each page, such as `/guide/index.md` |
-| `/content.json` | The title, the description and the Markdown of each page. The WebMCP tools read it |
-| `/llms.txt` | The title and the description of the homepage, a link to the Markdown of each page, and the links for agents |
-| `/llms-full.txt` | The Markdown of every page, in one file |
+The build writes `/content.json` into the folder of the build: the title, the description and the Markdown of each page. The WebMCP tools read it. The default plugin `site-files` writes `llms.txt`, `llms-full.txt` and the Markdown of each page: see [Site files](../vaporpress/README.md#site-files).
 
 The worker routes answer these requests:
 
@@ -50,13 +43,7 @@ The routes need an adapter. [The worker environment](../core/README.md#the-worke
 
 ## The Markdown of a page
 
-The plugin takes the HTML that the layout renders for each page:
-
-- It uses [the content of the page](../core/README.md#the-content-of-a-page), with the fallback: the element with `data-search`, or `<main>`, or `<body>`.
-- It also removes `svg`, `canvas`, `button`, `link` and `meta` elements, and each element with `aria-hidden="true"`.
-- The Markdown starts with the first `h1` of the page, or with the title of the page. The description of the page follows as a quote.
-
-The 404 page has no Markdown.
+The capabilities, `content.json` and the answer to `Accept: text/markdown` take the Markdown of each page from [`pageMarkdown`](../core/README.md#the-markdown-of-a-page) of `@vaporpress/core`. The 404 page has no Markdown.
 
 ## A capability of the site
 

@@ -121,7 +121,6 @@ test("a site that turns the plugin off has no agent route, no agent file and no 
   assert.equal(off?.hasWorker, false);
   const dist = join(fixture, "dist/off");
   await assert.rejects(access(join(dist, "content.json")));
-  await assert.rejects(access(join(dist, "llms.txt")));
   const scripts = async (folder: string): Promise<string[]> => {
     const assets = join(fixture, folder, "assets");
     return Promise.all((await readdir(assets)).filter((file) => file.endsWith(".js")).map((file) => readFile(join(assets, file), "utf8")));

@@ -60,13 +60,13 @@ const files: Record<string, string> = {
   "vite.config.ts": `import { fileURLToPath } from "node:url";
 import { cloudflare } from "@vaporpress/cloudflare";
 import { defineConfig } from "vite";
-import { vaporpress } from "vaporpress/vite";
+import { siteFiles, vaporpress } from "vaporpress/vite";
 
 export default defineConfig({
   plugins: vaporpress({
     root: fileURLToPath(new URL(".", import.meta.url)),
     app: "src/app.ts",
-    plugins: [cloudflare({ worker: { name: "npm-install", compatibilityDate: "2026-11-01" } })],
+    plugins: [siteFiles({ site: "https://npm-install.test" }), cloudflare({ worker: { name: "npm-install", compatibilityDate: "2026-11-01" } })],
   }),
 });
 `,
@@ -143,13 +143,16 @@ if (served["page"] !== 200 || served["llms"] !== 200 || !stringMember(served, "b
   throw new Error(`The dev server of Vite ${siteVite} did not serve the site: HTTP ${String(served["page"])} for /, HTTP ${String(served["llms"])} for /llms.txt.\n${String(served["body"])}`);
 }
 
-const expected: Record<string, string> = {
-  "dist/index.html": "Count: 3",
-  "dist/llms.txt": "Installed",
-  ".cloudflare/output/v1/workers/default/bundle/worker.js": "",
-  ".cloudflare/output/v1/workers/default/assets/index.html": "Installed from the tarballs",
-};
-const failures = Object.entries(expected).flatMap(([name, text]) => {
+const expected: readonly (readonly [string, string])[] = [
+  ["dist/index.html", "Count: 3"],
+  ["dist/index.html", '<meta property="og:image" content="https://npm-install.test/og/index.png" data-page-head>'],
+  ["dist/llms.txt", "Installed"],
+  ["dist/sitemap-0.xml", "<loc>https://npm-install.test/</loc>"],
+  ["dist/og/index.png", "PNG"],
+  [".cloudflare/output/v1/workers/default/bundle/worker.js", ""],
+  [".cloudflare/output/v1/workers/default/assets/index.html", "Installed from the tarballs"],
+];
+const failures = expected.flatMap(([name, text]) => {
   const file = path.join(site, name);
   if (!existsSync(file)) return [`${name} does not exist.`];
   return readFileSync(file, "utf8").includes(text) ? [] : [`${name} does not contain "${text}".`];

@@ -269,15 +269,6 @@ importers:
       '@vaporpress/core':
         specifier: workspace:*
         version: link:../core
-      hast-util-to-mdast:
-        specifier: 'catalog:'
-        version: 10.1.4
-      mdast-util-gfm:
-        specifier: 'catalog:'
-        version: 3.1.0(supports-color@10.2.2)
-      mdast-util-to-markdown:
-        specifier: 'catalog:'
-        version: 2.2.5
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -285,9 +276,6 @@ importers:
       '@modelcontextprotocol/client':
         specifier: 'catalog:'
         version: 2.4.0
-      '@types/hast':
-        specifier: 'catalog:'
-        version: 3.0.5
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.6
@@ -349,6 +337,15 @@ importers:
       hast-util-from-html:
         specifier: 'catalog:'
         version: 2.0.3
+      hast-util-to-mdast:
+        specifier: 'catalog:'
+        version: 10.1.4
+      mdast-util-gfm:
+        specifier: 'catalog:'
+        version: 3.1.0(supports-color@10.2.2)
+      mdast-util-to-markdown:
+        specifier: 'catalog:'
+        version: 2.2.5
       minisearch:
         specifier: 'catalog:'
         version: 7.2.0

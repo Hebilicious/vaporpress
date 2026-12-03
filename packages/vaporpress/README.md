@@ -11,6 +11,7 @@ The `vaporpress` package is [`@vaporpress/core`](../core/README.md) with the def
 - Page changes in the browser, with no new document, and the pages of the links in view loaded ahead.
 - Plugins that write files from the built pages, add server routes and run code in the page.
 - The pages of the site for agents, over WebMCP, MCP and HTTP. See [Agents](#agents).
+- A sitemap, `robots.txt`, `llms.txt`, the Markdown of each page, the canonical link and the Open Graph tags of each page, and a social card for each page, from the public URL of the site. See [Site files](#site-files).
 
 ## Install
 
@@ -269,7 +270,7 @@ A plugin adds to the build, to the dev server and to the page: files from the bu
 export default defineConfig({ plugins: vaporpress({ app: "src/app.ts", plugins: [myPlugin] }) });
 ```
 
-- The `vaporpress` package turns on its default plugins: [`acidcat`](#agents). `disablePlugins` turns a default plugin off by its name: `vaporpress({ app: "src/app.ts", disablePlugins: ["acidcat"] })`.
+- The `vaporpress` package turns on its default plugins: [`acidcat`](#agents) and [`site-files`](#site-files). `disablePlugins` turns a default plugin off by its name: `vaporpress({ app: "src/app.ts", disablePlugins: ["acidcat"] })`.
 - A plugin of the site with the name of a default plugin replaces that default plugin, for example to give it options.
 - The server routes of the plugins build into a web-standard fetch handler. An adapter packages it for a platform. A site with no server route is a static site.
 
@@ -282,11 +283,85 @@ The default plugin `acidcat` ([`@vaporpress/acidcat`](../acidcat/README.md)) giv
 - The capabilities `site.pages.list`, `site.pages.read` and `site.pages.search`, over WebMCP in the page, over MCP at `/mcp`, and over HTTP at `/api/capabilities/<id>`.
 - The discovery files: `/.well-known/api-catalog`, `/.well-known/ai-catalog.json` and `/.well-known/mcp/server-card.json`.
 - The Markdown of a page for a request with `Accept: text/markdown`.
-- At build time, the Markdown of each page at `<path>/index.md`, `/llms.txt`, `/llms-full.txt` and `/content.json`.
+- At build time, `/content.json`, which the WebMCP tools read.
 
 The routes need an adapter. A static host serves only the files and the WebMCP tools.
 
+The plugin [`site-files`](#site-files) writes `llms.txt`, `llms-full.txt` and the Markdown of each page.
+
 To add a capability, write a module of capabilities, and give it to the plugin: [A capability of the site](../acidcat/README.md#a-capability-of-the-site) shows the module and the Vite configuration. To turn the plugin off, use `disablePlugins: ["acidcat"]`. The build then has no agent route, no agent file and no agent script.
+
+## Site files
+
+The default plugin `site-files` writes the files that a search engine, a social network and an agent read. It takes them from the rendered pages, so a site does not write them.
+
+Give the public URL of the site to the plugin, in a new instance of it. The plugin of the site has the name `site-files`, so it replaces the default plugin:
+
+```ts
+// vite.config.ts
+import { siteFiles, vaporpress } from "vaporpress/vite";
+
+export default defineConfig({
+  plugins: vaporpress({ app: "src/app.ts", plugins: [siteFiles({ site: "https://docs.example.com" })] }),
+});
+```
+
+| Option | Default | Use |
+| --- | --- | --- |
+| `site` | none | The public URL of the site. Without it, the plugin writes only `robots.txt` with no `Sitemap:` line, `llms.txt`, `llms-full.txt` and the Markdown of each page |
+| `card({ page, name })` | a dark card with the name of the site, the title and the description of the page | Returns the SVG of the social card of a page. `name` is the title of the homepage |
+| `contentSignal` | none | The values of the `Content-Signal` line of `robots.txt`, such as `{ search: true, "ai-input": true, "ai-train": false }` |
+| `strict` | `false` | The build fails when the check of the head finds a problem |
+
+The build writes these files into the folder of the build. The dev server serves them too:
+
+| File | Content | Needs `site` |
+| --- | --- | --- |
+| `/sitemap-index.xml`, `/sitemap-0.xml` | The absolute URL of each page, except the 404 page. Each URL ends with a slash. A sitemap holds 50,000 URLs at most, so a larger site gets `/sitemap-1.xml` and more | Yes |
+| `/robots.txt` | `User-agent: *`, `Allow: /`, the `Content-Signal` line, and `Sitemap:` with the URL of `/sitemap-index.xml` | Only for the `Sitemap:` line |
+| `/og/<path>.png` | The social card of each page, a PNG file of 1200 by 630 pixels: `/og/index.png` for `/`, `/og/guide/setup.png` for `/guide/setup/` | Yes |
+| `<path>/index.md` | The Markdown of each page, such as `/guide/index.md`. [The Markdown of a page](../core/README.md#the-markdown-of-a-page) tells how the plugin makes it | No |
+| `/llms.txt` | The title and the description of the homepage, and a link to the Markdown of each page | No |
+| `/llms-full.txt` | The Markdown of every page, in one file | No |
+
+A file in the public folder of Vite (`public/`) replaces the file that the plugin writes: `public/robots.txt`, `public/llms.txt`, and `public/sitemap*.xml` for the two sitemap files.
+
+### The head of each page
+
+With `site`, the plugin adds these elements to the head of each page, except the 404 page. The browser updates them after each page change, as the other elements of `head(page)`:
+
+| Element | Value |
+| --- | --- |
+| `<link rel="canonical">`, `og:url` | The absolute URL of the page |
+| `og:title`, `og:description` | The title and the description of the page. A page with no description has no `og:description` |
+| `og:image`, `twitter:image` | The absolute URL of the social card of the page, or of `image` in the frontmatter of the page |
+| `og:type` | `website` |
+| `twitter:card` | `summary_large_image` |
+
+When `head(page)` of the site gives an element with the same `rel`, `property` or `name`, the plugin does not add its own.
+
+### Social cards
+
+The build renders the card of each page from an SVG with [sharp](https://sharp.pixelplumbing.com). A page with `image` in its frontmatter gets no card: its `og:image` is the URL of that image, relative to `site`. The cards go to `node_modules/.vaporpress/og/`, under a name from the content of the SVG, so a second build renders only the cards that changed.
+
+The text of a card uses the fonts of the system, through the generic family `sans-serif`. To use the font of the site, give a `card` function whose SVG names the font in `font-family`, and install the font on the machine that builds the site:
+
+```ts
+const escape = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+
+siteFiles({
+  site: "https://docs.example.com",
+  card: ({ page, name }) => `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#fff"/><text x="80" y="300" font-family="Inter" font-size="64">${escape(page.title)}</text><text x="80" y="560" font-size="32">${escape(name)}</text></svg>`,
+});
+```
+
+The SVG is XML, so escape the text that it takes from the page. The build resizes an SVG of another size to 1200 by 630 pixels.
+
+### The check of the head
+
+After the render, the build checks the head of each page, except the 404 page. It prints one warning for each page with a problem, with the path of the page and what is missing: the title, or a `meta` element with the name `description` and some content. It also prints a warning when the plugin has no `site`. With `strict: true`, the build fails with these lines.
+
+To turn the plugin off, use `disablePlugins: ["site-files"]`. The build then writes none of these files and adds none of these elements.
 
 ## Behaviors
 
@@ -391,6 +466,7 @@ On the first page of a visit, the script of the page does not hold the static HT
 | `vaporpress/vite` | `vaporpress(options)` | The Vite plugins: Markdown pages, Vue in Vapor mode, routes from files, data modules, the dev server and the static build |
 | | `definePlugin(plugin)`, `VaporpressPlugin`, `RouteHandler` | A plugin of the site. See [Plugins](#plugins) |
 | | `acidcat(options)`, `defaultPlugins` | The default plugin for agents, and the list of the default plugins. See [Agents](#agents) |
+| | `siteFiles(options)` | The default plugin that writes the sitemap, `robots.txt`, `llms.txt`, the Markdown and the social card of each page, and adds the head links. See [Site files](#site-files) |
 | | `inlineScript(file)` | Bundles a module and its imports into one inline `<script>` element, for the head of a page. See [A control that answers before hydration](#a-control-that-answers-before-hydration) |
 | `vaporpress/client` | `defineSite(site)` | The site: `layout`, `title`, `head`, `scrollBehavior` and `enhance({ app, router })` |
 | | `RouterView` | Shows the page of the current route. It is a Vapor component, so the site loads no virtual DOM renderer |
@@ -446,5 +522,5 @@ When a plugin adds server routes, the site also needs an adapter for its platfor
 
 ## Roadmap
 
-- Built-in features: social cards, and the subsets of the font faces.
+- Built-in features: the subsets of the font faces.
 - A skill that gives the checklist of the verification loop for a site.

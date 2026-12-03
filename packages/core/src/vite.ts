@@ -25,7 +25,10 @@ import type { PluginFile, RenderedPage, VaporpressPlugin } from "./plugin.ts";
 
 export type { BuildFiles } from "./prerender.ts";
 export { definePlugin } from "./plugin.ts";
-export type { PluginFile, PluginFilesContext, RenderedPage, RouteContext, RouteHandler, VaporpressPlugin, WorkerRoute } from "./plugin.ts";
+export type { PluginFile, PluginFilesContext, PluginHead, RenderedPage, RouteContext, RouteHandler, VaporpressPlugin, WorkerRoute } from "./plugin.ts";
+export { pageMarkdown } from "./page-markdown.ts";
+export { siteFiles } from "./site-files.ts";
+export type { CardInput, SiteFilesOptions } from "./site-files.ts";
 export { inlineScript } from "./inline-script.ts";
 export { pageContent } from "./search-index.ts";
 export type { PageContentOptions } from "./search-index.ts";
