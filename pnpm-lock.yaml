@@ -237,7 +237,7 @@ importers:
         specifier: 'catalog:'
         version: 7.0.2
 
-  packages/vaporpress:
+  packages/core:
     dependencies:
       '@vitejs/plugin-vue':
         specifier: 'catalog:'
@@ -282,6 +282,19 @@ importers:
       playwright:
         specifier: 'catalog:'
         version: 1.65.0
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+
+  packages/vaporpress:
+    dependencies:
+      '@vaporpress/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
       typescript:
         specifier: 'catalog:'
         version: 7.0.2

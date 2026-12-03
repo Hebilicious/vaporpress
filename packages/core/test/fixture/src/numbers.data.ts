@@ -1,5 +1,5 @@
-import { defineLoader } from "vaporpress/data";
-import type { LoadedData } from "vaporpress/data";
+import { defineLoader } from "@vaporpress/core/data";
+import type { LoadedData } from "@vaporpress/core/data";
 
 const loader = defineLoader({ load: () => ({ numbers: [1, 2, 3], built: "at build time" }) });
 

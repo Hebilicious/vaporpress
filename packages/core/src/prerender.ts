@@ -3,7 +3,8 @@ import { dirname, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { leanPageChunkMarker, pageChunksId } from "./client/markers.ts";
 import type { PageData } from "./page.ts";
-import { searchIndexJson, searchMeta, writeSearchIndex } from "./search-index.ts";
+import type { RenderedPage } from "./plugin.ts";
+import { searchIndexJson, searchMeta, searchText, writeSearchIndex } from "./search-index.ts";
 
 export interface DocumentOptions {
   /** The language of every page. */
@@ -35,15 +36,15 @@ interface ManifestChunk {
 
 type Manifest = Readonly<Record<string, ManifestChunk>>;
 
-interface RenderedPage {
+interface ServerRender {
   readonly html: string;
   readonly head: string;
   readonly page: PageData;
 }
 
-interface ServerEntry {
+export interface ServerEntry {
   readonly paths: () => readonly string[];
-  readonly render: (path: string) => Promise<RenderedPage>;
+  readonly render: (path: string) => Promise<ServerRender>;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -61,7 +62,7 @@ const isManifestChunk = (value: unknown): value is ManifestChunk =>
 
 const isManifest = (value: unknown): value is Manifest => isRecord(value) && Object.values(value).every((chunk) => isManifestChunk(chunk));
 
-const isServerEntry = (value: unknown): value is ServerEntry => isRecord(value) && typeof value["paths"] === "function" && typeof value["render"] === "function";
+export const isServerEntry = (value: unknown): value is ServerEntry => isRecord(value) && typeof value["paths"] === "function" && typeof value["render"] === "function";
 
 const readManifest = async (outDir: string): Promise<Manifest> => {
   const manifest: unknown = JSON.parse(await readFile(join(outDir, ".vite/manifest.json"), "utf8"));
@@ -78,6 +79,18 @@ const collect = (manifest: Manifest, key: string, scripts: Set<string>, styles: 
 };
 
 export const pageUrl = (path: string): string => (path === "/" || path === "/404" ? path : `${path}/`);
+
+type RenderedRoute = ServerRender & { readonly path: string };
+
+const renderRoutes = async (server: ServerEntry): Promise<readonly RenderedRoute[]> => {
+  const rendered: RenderedRoute[] = [];
+  for (const path of server.paths()) rendered.push({ path, ...(await server.render(pageUrl(path))) });
+  return rendered;
+};
+
+const renderedPage = ({ path, page, html }: RenderedRoute): RenderedPage => ({ url: pageUrl(path), page, html, text: searchText(html) });
+
+export const renderPages = async (server: ServerEntry): Promise<readonly RenderedPage[]> => (await renderRoutes(server)).map(renderedPage);
 
 export const outputFile = (outDir: string, path: string): string => {
   if (path === "/404") return join(outDir, "404.html");
@@ -96,7 +109,7 @@ export interface PrerenderInput {
   readonly assetsDir: string;
 }
 
-export const prerender = async (input: PrerenderInput): Promise<void> => {
+export const prerender = async (input: PrerenderInput): Promise<readonly RenderedPage[]> => {
   const manifest = await readManifest(input.outDir);
   const entryKey = Object.entries(manifest).find(([, chunk]) => chunk.isEntry === true && chunk.name === input.clientEntryName)?.[0];
   if (entryKey === undefined) throw new Error("The manifest has no entry chunk for the client.");
@@ -124,8 +137,7 @@ export const prerender = async (input: PrerenderInput): Promise<void> => {
     for (const key of keys) collect(manifest, key, scripts, new Set());
     return [...scripts].filter((script) => !entryScripts.has(script));
   };
-  const rendered: (RenderedPage & { readonly path: string })[] = [];
-  for (const path of server.paths()) rendered.push({ path, ...(await server.render(pageUrl(path))) });
+  const rendered = await renderRoutes(server);
   const pageChunks: Record<string, readonly string[]> = {};
   for (const { path, page } of rendered) {
     const file = input.routeFiles.get(path);
@@ -167,4 +179,5 @@ export const prerender = async (input: PrerenderInput): Promise<void> => {
     await mkdir(dirname(output), { recursive: true });
     await writeFile(output, meta === "" ? page.html : page.html.replace("</head>", `${meta}</head>`));
   }
+  return rendered.map(renderedPage);
 };

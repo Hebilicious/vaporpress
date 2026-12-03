@@ -16,7 +16,8 @@ moon run verify
 
 | Path | Content |
 | --- | --- |
-| `packages/vaporpress/` | The framework, its tests and the fixture site that the tests build |
+| `packages/core/` | `@vaporpress/core`: the framework, its tests and the fixture sites that the tests build |
+| `packages/vaporpress/` | `vaporpress`: `@vaporpress/core` with the default plugins, and its test |
 | `patches/` | The patches of Vue that `patchedDependencies` in `pnpm-workspace.yaml` applies. [Patched dependencies](packages/vaporpress/README.md#patched-dependencies) tells why |
 | `scripts/` | The checks of the repository that are not a package |
 
@@ -26,14 +27,15 @@ moon run verify
 
 - `moon run lint`: oxlint with type information, and a check that no code turns the type checks off.
 - `moon run typecheck`: the type check of `scripts/`.
-- `moon run vaporpress:typecheck`: the type check of the framework and its tests.
-- `moon run vaporpress:test`: the tests of the framework. The browser tests run in a headless Chromium, which `moon run vaporpress:browser` installs.
+- `moon run core:typecheck`: the type check of the framework and its tests.
+- `moon run core:test`: the tests of the framework. The browser tests run in a headless Chromium, which `moon run core:browser` installs.
+- `moon run vaporpress:typecheck` and `moon run vaporpress:test`: the type check and the test of the `vaporpress` package.
 
 CI runs `moon run verify` on each pull request and on each push to `main`.
 
 ## Tests
 
-`moon run vaporpress:test` runs `packages/vaporpress/test/`:
+`moon run core:test` runs `packages/core/test/`:
 
 - `markdown.test.ts`: the page data, the heading ids and the table of contents, components and `<script setup>` in Markdown, code that Vue does not compile, the highlighter, `transformSource`, and the lean copy of a component, which empties the slots of a component of `alwaysRenderSlots` and keeps the templates that hydration may not meet.
 - `behaviors.test.ts`: in Chromium, the search shortcuts, a slash in a text field and the focus that comes back when a modal closes, a copy button, and the active heading as the page scrolls.
@@ -43,8 +45,10 @@ CI runs `moon run verify` on each pull request and on each push to `main`.
   - In Chromium, it checks that the search finds a section under its headings, marks the words that match, gives the excerpt of the section, and goes to a result with no new document.
   - In Chromium, it checks that hydration changes no element of the DOM and logs no mismatch, that components respond, that a click changes the page with no new document and updates the head, that a lazy layout renders in the same task as the page that uses it and hydrates with the first page, that a page change loads a new document when the chunk of its page or of its layout does not load, that the first page keeps its HTML and its links when a chunk of the page does not load, that a prefetch link fetches the chunk of a link in view before the click and the page change takes it from the cache, that the chunk of a link under the pointer loads at once, that the scroll position comes back on Back and on Forward, that a hash goes to its heading, that the skip link moves the focus past the header, that the lean chunk leaves out the slot of a component of `alwaysRenderSlots` and a page change renders it, that a branch of `v-if`, `v-else` or `v-for`, or a slot, that the server did not render shows after hydration and after a page change, that two async components keep the `useId` of the server when their loaders resolve in the reverse order, and that an unknown path shows the 404 page.
 - `dev.test.ts`: the dev server serves a page, a click changes the page, and the search finds a section and its excerpt.
+- `plugins.test.ts`: builds `test/plugin-fixture/`, a site whose `vaporpress` function has two default plugins, and that turns one of them off. It checks the file that a plugin writes from the rendered pages, that the plugin that the site turns off writes no file, that `worker.js` answers a route, gives 404 for other paths and exports the patterns of the routes, and in Chromium that the `enhance` module of the plugin runs on the first page and after a page change.
+- `plugins-dev.test.ts`: the dev server of `test/plugin-fixture/` answers a route through the module runner of `worker`, serves the file of the plugin, and runs its `enhance` module.
 
-`moon run vaporpress:typecheck` type-checks the sources and the tests.
+`moon run core:typecheck` type-checks the sources and the tests. `moon run vaporpress:test` checks that `disablePlugins` accepts only the names of the default plugins of the package.
 
 ## Design
 
@@ -58,11 +62,25 @@ The framework follows the page model of VitePress. Each page is a component of o
 
 ### Build and render
 
-**Chosen: one Vite configuration, and a `buildApp` hook.** `vaporpress` returns the Vite plugins: the Markdown plugin, `vue-router/vite` for the routes, `@vitejs/plugin-vue` in Vapor mode, the data plugin, and the core plugin. `vite build` builds the client environment, then the ssr environment. Then the hook renders each route with `renderToString` from Vue 3.6 and writes its HTML file (`src/prerender.ts`). The browser hydrates the page with `createVaporSSRApp`. In development, `vite` serves one HTML document for every page, and the browser renders it with `createVaporApp`. A site adds its own Vite plugins next to these.
+**Chosen: one Vite configuration, and a `buildApp` hook.** `vaporpress` returns the Vite plugins: the Markdown plugin, `vue-router/vite` for the routes, `@vitejs/plugin-vue` in Vapor mode, the data plugin, the core plugin, and the Vite plugins of the vaporpress plugins. `vite build` builds the client environment, then the ssr environment. Then the hook renders each route with `renderToString` from Vue 3.6 and writes its HTML file (`src/prerender.ts`). The browser hydrates the page with `createVaporSSRApp`. In development, `vite` serves one HTML document for every page, and the browser renders it with `createVaporApp`. The dev server renders the pages on the server, for the search and for the files of the plugins, through the module runner of the ssr environment. A site adds its own Vite plugins next to these.
 
 **Rejected: a command of its own that drives Vite twice, with its own configuration file (the shape of VitePress).** It gives a second configuration format to learn and to keep in step with Vite, and a site cannot add a Vite plugin to its configuration.
 
 The routes are the routes of `vue-router/unplugin`: each page is a dynamic import, so each page has its own chunk. `extraPages` inserts more routes into its tree. Data that the build reads once comes from `.data.ts` modules: the plugin runs the loader in Node and gives the browser the JSON. A page imports a data module, so the data is in the chunk of the page that needs it. The experimental data loaders of Vue Router (`vue-router/experimental`) load data on each navigation. A documentation site needs no data at run time, so the framework does not use them.
+
+### Plugins and the worker environment
+
+**Chosen: a vaporpress plugin is a plain object in the option `plugins` of `vaporpress()`** (`src/plugin.ts`). The fields are `name`, `enhance`, `routes`, `files` and `vite`. The framework knows every plugin when `vaporpress()` runs, so:
+
+- It adds the `worker` environment in the `config` hook only when a plugin has a route. With no route, the framework builds no `worker` environment.
+- `virtual:vaporpress/app` imports the `enhance` module of each plugin, and gives the site with an `enhance` that runs them before `enhance` of the site. With no `enhance` module, the virtual module is the same re-export as with no plugin, so the client chunks do not change.
+- `virtual:vaporpress/routes` imports the module of each route. The entry of `worker` (`src/worker/entry.ts`) matches each request with `URLPattern`.
+- `buildApp` builds `client` and `ssr`, renders the pages, writes the files of the plugins, then builds `worker`. The files of a plugin come from the rendered pages, and a route can import what a plugin computed from them, for example through a virtual module. In dev, a route request waits for the files of the plugins before it imports the entry of `worker`, and a change in the watcher clears the module graph and the runner of `worker`. So the route reads the same data in dev as in the build, with no second hook.
+- The dev server imports the entries of `ssr` and `worker` through their module runners (`environment.runner.import`). A middleware turns a request of Node into a `Request` before the pages. The `vaporpress` package is `createVaporpress(defaultPlugins)`, and `disablePlugins` removes a default plugin by its name.
+
+**Rejected: a vaporpress plugin is a Vite plugin with an `api.vaporpress` object.** The framework sees the Vite plugins only in `configResolved`, after the `config` hook must declare the `worker` environment. So the framework must walk the raw, nested and async `plugins` list of the Vite configuration to know if a route exists, and a site turns a default plugin off by a filter on an array of Vite plugins. The code fights the order of the hooks of Vite.
+
+**Chosen: the worker routes are a third environment of Vite, with a web-standard fetch handler.** The Environment API builds and runs each environment with its own conditions and its own module graph. The build turns code splitting off for `worker`, so `worker.js` is one file with no import, and an adapter takes it as it is. The dev server runs the same entry through the module runner, with hot updates.
 
 ### Page changes
 

@@ -1,6 +1,6 @@
 <script lang="ts">
-import { defineLazyLayout } from "vaporpress/client";
-import type { PageData } from "vaporpress/client";
+import { defineLazyLayout } from "@vaporpress/core/client";
+import type { PageData } from "@vaporpress/core/client";
 
 const hasToc = (page: PageData): boolean => {
   Reflect.set(globalThis, "tocChecks", Number(Reflect.get(globalThis, "tocChecks") ?? 0) + 1);
@@ -11,7 +11,7 @@ const Toc = defineLazyLayout(() => import("./Toc.vue"), hasToc);
 
 <script setup lang="ts" vapor>
 import { onMounted } from "vue";
-import { onPageUpdated, RouterView, usePage } from "vaporpress/client";
+import { onPageUpdated, RouterView, usePage } from "@vaporpress/core/client";
 import Search from "./Search.vue";
 
 const page = usePage();

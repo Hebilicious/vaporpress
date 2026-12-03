@@ -4,28 +4,16 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@vitejs/plugin-vue": "catalog:",
-    "@vue/compiler-sfc": "catalog:",
-    "esbuild": "catalog:",
-    "hast-util-from-html": "catalog:",
-    "minisearch": "catalog:",
-    "satteri": "catalog:",
-    "vite": "catalog:",
-    "sharp": "catalog:",
-    "vue": "catalog:",
-    "vue-router": "catalog:",
-    "yaml": "catalog:"
+    "@vaporpress/core": "workspace:*"
   },
   "devDependencies": {
-    "@types/hast": "catalog:",
     "@types/node": "catalog:",
-    "playwright": "catalog:",
     "typescript": "catalog:"
   },
   "exports": {
     "./vite": "./src/vite.ts",
-    "./client": "./src/client/index.ts",
-    "./behaviors": "./src/behaviors/index.ts",
+    "./client": "./src/client.ts",
+    "./behaviors": "./src/behaviors.ts",
     "./markdown": "./src/markdown.ts",
     "./data": "./src/data.ts",
     "./search": "./src/search.ts"

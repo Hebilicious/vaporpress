@@ -1,11 +1,14 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
-import { vaporpress } from "vaporpress/vite";
+import { vaporpress } from "@vaporpress/core/vite";
+
+const root = fileURLToPath(new URL(".", import.meta.url));
 
 export default defineConfig({
+  cacheDir: `${root}node_modules/.vite`,
   define: { __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: true },
   plugins: vaporpress({
-    root: fileURLToPath(new URL(".", import.meta.url)),
+    root,
     app: "src/app.ts",
     exclude: ["draft.md"],
     extraPages: () => [{ path: "/more/outside", file: fileURLToPath(new URL("content/outside.md", import.meta.url)) }],
