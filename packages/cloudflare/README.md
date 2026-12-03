@@ -4,10 +4,11 @@ The adapter that packages a vaporpress site for Cloudflare Workers. The worker r
 
 ## Install
 
-Add `@vaporpress/cloudflare` to the dependencies of the site. It installs `cf` too.
+Add `@vaporpress/cloudflare` to the dependencies of the site, and `cf` to its dev dependencies, at the version that the adapter depends on. The adapter depends on `cf`, but pnpm puts only the commands of the direct dependencies of the site in `node_modules/.bin`.
 
 ```sh
 pnpm add @vaporpress/cloudflare
+pnpm add -D cf@$(npm view @vaporpress/cloudflare dependencies.cf)
 ```
 
 `vite` is a peer dependency: the adapter uses the Vite of the site.
