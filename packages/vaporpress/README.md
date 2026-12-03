@@ -8,7 +8,7 @@ A framework for documentation sites. It is a set of packages and conventions, no
 - A static HTML file for each page, which hydrates in the browser.
 - Page changes in the browser, with no new document, and the pages of the links in view loaded ahead.
 
-The framework lives in the AcidCat repository while it grows, and the AcidCat site (`site/`) is its first user. It moves to a repository of its own later. The package is private. Its name, `vaporpress`, is outside the names of the AcidCat packages (`acid-cat`, `@acid-cat/…`, `acid-cat-…`), because the package moves to a repository of its own.
+The framework lives in its own repository, [Hebilicious/vaporpress](https://github.com/Hebilicious/vaporpress), and the site of [AcidCat](https://github.com/Hebilicious/acidcat) is its first user. The package is private.
 
 ## Use
 
@@ -281,7 +281,7 @@ const searchScript = await inlineScript(fileURLToPath(new URL("src/search-input.
 export default defineConfig({ plugins: vaporpress({ app: "src/app.ts", search: true, headHtml: searchScript }) });
 ```
 
-The component of such a control hydrates with the page, so its code is in the scripts that the page loads at once, and not in a chunk that loads on the first click. The fixture app of the benchmark (`benchmarks/apps/framework/`) and the AcidCat site give their search dialog this behavior. On the AcidCat site, the dialog adds 0.6 kB to the HTML of a docs page with Brotli, its CSS 0.7 kB, and the inline script of the tabs and the search is 1.7 kB.
+The component of such a control hydrates with the page, so its code is in the scripts that the page loads at once, and not in a chunk that loads on the first click. The fixture app of the AcidCat benchmark (`benchmarks/apps/framework/` in the AcidCat repository) and the AcidCat site give their search dialog this behavior. On the AcidCat site, the dialog adds 0.6 kB to the HTML of a docs page with Brotli, its CSS 0.7 kB, and the inline script of the tabs and the search is 1.7 kB.
 
 ## Search
 
@@ -436,4 +436,3 @@ The routes are the routes of `vue-router/unplugin`: each page is a dynamic impor
 
 - Built-in features: the Markdown of each page and `llms.txt`, social cards, and the subsets of the font faces.
 - A skill that gives the checklist of the verification loop for a site.
-- Move the framework to a repository of its own.
