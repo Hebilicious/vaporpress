@@ -134,6 +134,7 @@ Add `dist/` and `.cloudflare/` to `.gitignore`. The build keeps its caches of im
 - Write `pages/404.md`. The build writes it to `404.html`, and the adapter serves it with the status 404.
 - Write plain links: `<a href="/guide/">` and Markdown links change the page with no new document.
 - A component in Markdown is an HTML tag, with a blank line around the Markdown inside it. [Markdown pages](https://github.com/Hebilicious/vaporpress/blob/vaporpress@0.1.0/packages/vaporpress/README.md#markdown-pages) tells the rules.
+- In `0.1.0`, a `<script>` or `<script setup>` tag inside a fenced code block, such as an example of a Vue component, becomes a script block of the page: the code block loses it, and two such tags fail the build with "has more than one `<script>` or `<script setup>` block". In `transformSource`, write each fenced block that holds `<script` as HTML: `<pre v-pre><code class="language-vue">` with the code escaped (`&`, `<`, `>`), then `</code></pre>`.
 - For highlighted code, give a highlighter, such as Shiki, to `markdown.highlight`.
 - Content that comes from other files, such as the README files of a repository, comes in through `extraPages` and `markdown.transformSource`. Do not copy it into `pages/`:
   - `extraPages: () => [{ path: "/guide", file: "/abs/repo/README.md" }]`. Write `path` with no slash at the end: `/guide/` gives the route `/guide//`. `file` is an absolute path.
