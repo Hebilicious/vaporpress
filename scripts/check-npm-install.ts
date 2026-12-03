@@ -60,13 +60,14 @@ const files: Record<string, string> = {
   "vite.config.ts": `import { fileURLToPath } from "node:url";
 import { cloudflare } from "@vaporpress/cloudflare";
 import { defineConfig } from "vite";
-import { siteFiles, vaporpress } from "vaporpress/vite";
+import { vaporpress } from "vaporpress/vite";
 
 export default defineConfig({
   plugins: vaporpress({
     root: fileURLToPath(new URL(".", import.meta.url)),
     app: "src/app.ts",
-    plugins: [siteFiles({ site: "https://npm-install.test" }), cloudflare({ worker: { name: "npm-install", compatibilityDate: "2026-11-01" } })],
+    site: "https://npm-install.test",
+    plugins: [cloudflare({ worker: { name: "npm-install", compatibilityDate: "2026-11-01" } })],
   }),
 });
 `,

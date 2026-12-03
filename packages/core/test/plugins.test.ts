@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { access, readdir, readFile } from "node:fs/promises";
+import { access, readdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { after, before, describe, test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -75,6 +75,7 @@ const exists = (path: string): Promise<boolean> => access(path).then(() => true,
 
 describe("the site-files plugin", () => {
   before(async () => {
+    await rm(join(fixture, "node_modules/.vaporpress/og"), { recursive: true, force: true });
     await build("custom");
     await build("off");
     strictBuild = build("strict");
@@ -113,12 +114,14 @@ describe("the site-files plugin", () => {
     await page.close();
   });
 
-  test("renders a social card of 1200 by 630 pixels for each page with no image in its frontmatter, from the template of the site when it gives one", async () => {
+  test("renders a social card of 1200 by 630 pixels for each page with no image in its frontmatter, from the template of the site when it gives one, also when several pages have the same card and the cache is empty", async () => {
     const card = await sharp(join(dist, "og/other.png")).metadata();
     assert.deepEqual([card.format, card.width, card.height], ["png", 1200, 630]);
     assert.equal(await exists(join(dist, "og/index.png")), false);
-    const { dominant } = await sharp(join(fixture, "dist/custom/og/other.png")).stats();
-    assert.ok(dominant.r > 200 && dominant.g < 50 && dominant.b < 50, "The card of the custom build is the red card of the template.");
+    for (const file of ["other.png", "same-card-0.png", "same-card-7.png"]) {
+      const { dominant } = await sharp(join(fixture, "dist/custom/og", file)).stats();
+      assert.ok(dominant.r > 200 && dominant.g < 50 && dominant.b < 50, `The card ${file} of the custom build is the red card of the template.`);
+    }
   });
 
   test("writes llms.txt, llms-full.txt and the Markdown of each page", async () => {
@@ -129,7 +132,7 @@ describe("the site-files plugin", () => {
 
   test("warns about a page with no description, and fails the build with the strict option", async () => {
     assert.ok(warnings.includes("site-files: /other/ has no meta description."), warnings.join("\n"));
-    await assert.rejects(strictBuild ?? Promise.resolve(), /site-files: the plugin has no site option[\s\S]*site-files: \/other\/ has no meta description\./);
+    await assert.rejects(strictBuild ?? Promise.resolve(), /site-files: vaporpress has no site option[\s\S]*site-files: \/other\/ has no meta description\./);
   });
 
   test("a site that turns the plugin off has none of its files and none of its links", async () => {

@@ -34,7 +34,7 @@ const site = "https://plugins.test";
 const redCard = () => '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="315"><rect width="600" height="315" fill="#ff0000"/></svg>';
 
 const sitePlugins = {
-  custom: [siteFiles({ site, card: redCard })],
+  custom: [siteFiles({ card: redCard })],
   strict: [siteFiles({ strict: true })],
   off: [],
 } as const;
@@ -46,7 +46,9 @@ export default defineConfig(({ mode }) => ({
   plugins: vaporpress({
     root,
     app: "src/app.ts",
-    plugins: mode === "custom" || mode === "strict" || mode === "off" ? sitePlugins[mode] : [siteFiles({ site, contentSignal: { search: true, "ai-train": false } })],
+    ...(mode === "strict" ? {} : { site }),
+    extraPages: () => (mode === "custom" ? Array.from({ length: 8 }, (_, index) => ({ path: `/same-card-${index}`, file: fileURLToPath(new URL("extra/same-card.md", import.meta.url)) })) : []),
+    plugins: mode === "custom" || mode === "strict" || mode === "off" ? sitePlugins[mode] : [siteFiles({ contentSignal: { search: true, "ai-train": false } })],
     disablePlugins: mode === "off" ? ["fixture-off", "site-files"] : ["fixture-off"],
   }),
 }));

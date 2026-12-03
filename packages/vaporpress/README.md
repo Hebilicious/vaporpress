@@ -295,20 +295,23 @@ To add a capability, write a module of capabilities, and give it to the plugin: 
 
 The default plugin `site-files` writes the files that a search engine, a social network and an agent read. It takes them from the rendered pages, so a site does not write them.
 
-Give the public URL of the site to the plugin, in a new instance of it. The plugin of the site has the name `site-files`, so it replaces the default plugin:
+Give the public URL of the site to the option `site` of `vaporpress`:
 
 ```ts
 // vite.config.ts
-import { siteFiles, vaporpress } from "vaporpress/vite";
+import { vaporpress } from "vaporpress/vite";
 
 export default defineConfig({
-  plugins: vaporpress({ app: "src/app.ts", plugins: [siteFiles({ site: "https://docs.example.com" })] }),
+  plugins: vaporpress({ app: "src/app.ts", site: "https://docs.example.com" }),
 });
 ```
 
+Without `site`, the plugin writes only `robots.txt` with no `Sitemap:` line, `llms.txt`, `llms-full.txt` and the Markdown of each page.
+
+To give options to the plugin, give a new instance of it to `plugins`. The plugin of the site has the name `site-files`, so it replaces the default plugin: `plugins: [siteFiles({ strict: true })]`.
+
 | Option | Default | Use |
 | --- | --- | --- |
-| `site` | none | The public URL of the site. Without it, the plugin writes only `robots.txt` with no `Sitemap:` line, `llms.txt`, `llms-full.txt` and the Markdown of each page |
 | `card({ page, name })` | a dark card with the name of the site, the title and the description of the page | Returns the SVG of the social card of a page. `name` is the title of the homepage |
 | `contentSignal` | none | The values of the `Content-Signal` line of `robots.txt`, such as `{ search: true, "ai-input": true, "ai-train": false }` |
 | `strict` | `false` | The build fails when the check of the head finds a problem |
@@ -321,7 +324,7 @@ The build writes these files into the folder of the build. The dev server serves
 | `/robots.txt` | `User-agent: *`, `Allow: /`, the `Content-Signal` line, and `Sitemap:` with the URL of `/sitemap-index.xml` | Only for the `Sitemap:` line |
 | `/og/<path>.png` | The social card of each page, a PNG file of 1200 by 630 pixels: `/og/index.png` for `/`, `/og/guide/setup.png` for `/guide/setup/` | Yes |
 | `<path>/index.md` | The Markdown of each page, such as `/guide/index.md`. [The Markdown of a page](../core/README.md#the-markdown-of-a-page) tells how the plugin makes it | No |
-| `/llms.txt` | The title and the description of the homepage, and a link to the Markdown of each page | No |
+| `/llms.txt` | The title and the description of the homepage, a link to the Markdown of each page, and the `llms` section of each plugin, such as the links of [`acidcat`](#agents) to its MCP server and its HTTP API | No |
 | `/llms-full.txt` | The Markdown of every page, in one file | No |
 
 A file in the public folder of Vite (`public/`) replaces the file that the plugin writes: `public/robots.txt`, `public/llms.txt`, and `public/sitemap*.xml` for the two sitemap files.
@@ -350,7 +353,6 @@ The text of a card uses the fonts of the system, through the generic family `san
 const escape = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
 siteFiles({
-  site: "https://docs.example.com",
   card: ({ page, name }) => `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#fff"/><text x="80" y="300" font-family="Inter" font-size="64">${escape(page.title)}</text><text x="80" y="560" font-size="32">${escape(name)}</text></svg>`,
 });
 ```
@@ -359,7 +361,7 @@ The SVG is XML, so escape the text that it takes from the page. The build resize
 
 ### The check of the head
 
-After the render, the build checks the head of each page, except the 404 page. It prints one warning for each page with a problem, with the path of the page and what is missing: the title, or a `meta` element with the name `description` and some content. It also prints a warning when the plugin has no `site`. With `strict: true`, the build fails with these lines.
+After the render, the build checks the head of each page, except the 404 page. It prints one warning for each page with a problem, with the path of the page and what is missing: the title, or a `meta` element with the name `description` and some content. It also prints a warning when `vaporpress` has no `site`. With `strict: true`, the build fails with these lines.
 
 To turn the plugin off, use `disablePlugins: ["site-files"]`. The build then writes none of these files and adds none of these elements.
 
@@ -504,6 +506,7 @@ On the first page of a visit, the script of the page does not hold the static HT
 | `images` | `{}` | The widths and the quality of the image service, or `false` to keep each image as it is. See [Images](#images) |
 | `afterBuild(outDir)` | none | Runs after the build has written every page, for example to write more files |
 | `vue` | — | Options for `@vitejs/plugin-vue` |
+| `site` | none | The public URL of the site, such as `https://docs.example.com`. The plugins read it. See [Site files](#site-files) |
 | `plugins` | none | The plugins of the site. They come after the default plugins. A plugin with the name of a default plugin replaces it. See [Plugins](#plugins) |
 | `disablePlugins` | none | The names of the default plugins to turn off |
 | `alwaysRenderSlots` | none | The names of the components that render each slot that they get, each time that they render, such as the panels of tabs that keep a hidden panel in the HTML. The lean chunk of a page leaves out the static HTML of the slots that the page gives them. See [The lean chunk of the first page](#the-lean-chunk-of-the-first-page) |

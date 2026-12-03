@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { existsSync, globSync } from "node:fs";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -18,18 +18,14 @@ export interface CardInput {
 }
 
 export interface SiteFilesOptions {
-  /** The public URL of the site, such as `https://docs.example.com`. Without it, the plugin writes no sitemap, no head links and no social cards. */
-  readonly site?: string;
   /** Returns the SVG of the social card of a page, 1200 by 630 pixels. */
   readonly card?: (input: CardInput) => string;
   /** The `Content-Signal` values of `robots.txt`, such as `{ "ai-train": false }`. */
   readonly contentSignal?: Readonly<Partial<Record<"search" | "ai-input" | "ai-train", boolean>>>;
-  /** Fails the build when a page has no title or no description, or when `site` is missing. */
+  /** Fails the build when a page has no title or no description, or when the option `site` of `vaporpress` is missing. */
   readonly strict?: boolean;
 }
 
-const headModule = "virtual:vaporpress/site-head";
-const resolvedHeadModule = `\0${headModule}`;
 // The npm package runs this module from dist/, and Vite compiles the head module from the sources in src/.
 const headSource = fileURLToPath(new URL("../src/site-head.ts", import.meta.url));
 const cardWidth = 1200;
@@ -70,8 +66,8 @@ const renderCard = async (svg: string, cacheDir: string): Promise<Uint8Array> =>
   if (existsSync(file)) return readFile(file);
   const png = await sharp(Buffer.from(svg)).resize(cardWidth, cardHeight).png().toBuffer();
   await mkdir(cacheDir, { recursive: true });
-  // A dev server and a build of the same site can render the same card at the same time, so the file appears whole or not at all.
-  const partial = `${file}.${process.pid}.tmp`;
+  // Two pages, or a dev server and a build, can render the same card at the same time, so each write has its own partial file and the card appears whole or not at all.
+  const partial = `${file}.${randomUUID()}.tmp`;
   await writeFile(partial, png);
   await rename(partial, file);
   return png;
@@ -98,11 +94,11 @@ const robotsText = (site: string | undefined, contentSignal: SiteFilesOptions["c
   ].join("\n");
 };
 
-const llmsText = (pages: readonly RenderedPage[]): string => {
+const llmsText = (pages: readonly RenderedPage[], sections: readonly string[]): string => {
   const home = pages.find((page) => page.url === "/")?.page;
   const lead = [`# ${home?.title ?? ""}`, ...(home?.description === undefined || home.description === "" ? [] : [`> ${home.description}`])];
   const links = pages.map(({ url, page }) => `- [${page.title}](${url}index.md)${page.description === undefined || page.description === "" ? "" : `: ${page.description}`}`);
-  return `${[...lead, `## Pages\n\n${links.join("\n")}`, "## Full text\n\n- [Full text](/llms-full.txt): every page of this site as Markdown, in one file."].join("\n\n")}\n`;
+  return `${[...lead, `## Pages\n\n${links.join("\n")}`, ...sections, "## Full text\n\n- [Full text](/llms-full.txt): every page of this site as Markdown, in one file."].join("\n\n")}\n`;
 };
 
 const missingHead = (page: RenderedPage): string[] => [
@@ -116,12 +112,12 @@ export const siteFiles = (options: SiteFilesOptions = {}): VaporpressPlugin => {
   let cacheDir = "";
   let build = false;
   let logger: Logger | undefined;
-  const { site, strict = false } = options;
+  const { strict = false } = options;
   const inPublic = (pattern: string): boolean => publicDir !== "" && globSync(pattern, { cwd: publicDir }).length > 0;
 
-  const check = (pages: readonly RenderedPage[]): void => {
+  const check = (site: string | undefined, pages: readonly RenderedPage[]): void => {
     const problems = [
-      ...(site === undefined ? ["site-files: the plugin has no site option, so the build writes no sitemap, no head links and no social cards."] : []),
+      ...(site === undefined ? ["site-files: vaporpress has no site option, so the build writes no sitemap, no head links and no social cards."] : []),
       ...pages.flatMap((page) => {
         const missing = missingHead(page);
         return missing.length === 0 ? [] : [`site-files: ${page.url} has ${missing.join(" and ")}.`];
@@ -140,14 +136,14 @@ export const siteFiles = (options: SiteFilesOptions = {}): VaporpressPlugin => {
 
   return definePlugin({
     name: "site-files",
-    ...(site === undefined ? {} : { head: headModule }),
-    files: async ({ pages: rendered }) => {
+    head: headSource,
+    files: async ({ site, pages: rendered, llms }) => {
       const pages = rendered.filter((page) => page.url !== "/404");
-      if (build) check(pages);
+      if (build) check(site, pages);
       const markdown = pages.map((page) => ({ path: `${page.url}index.md`, content: pageMarkdown(page) }));
       return [
         ...markdown,
-        ...(inPublic("llms.txt") ? [] : [{ path: "/llms.txt", content: llmsText(pages) }]),
+        ...(inPublic("llms.txt") ? [] : [{ path: "/llms.txt", content: llmsText(pages, llms) }]),
         { path: "/llms-full.txt", content: markdown.map((file) => file.content).join("\n\n---\n\n") },
         ...(inPublic("robots.txt") ? [] : [{ path: "/robots.txt", content: robotsText(site, options.contentSignal) }]),
         ...(site === undefined || inPublic("sitemap*.xml") ? [] : sitemapFiles(site, pages)),
@@ -162,8 +158,6 @@ export const siteFiles = (options: SiteFilesOptions = {}): VaporpressPlugin => {
         build = config.command === "build";
         logger = config.logger;
       },
-      resolveId: (id) => (id === headModule ? resolvedHeadModule : undefined),
-      load: (id) => (id === resolvedHeadModule ? `import { siteHead } from ${JSON.stringify(headSource)};\nexport default siteHead(${JSON.stringify(site)});` : undefined),
     },
   });
 };

@@ -1,7 +1,7 @@
 import { globSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, extname, join, relative, resolve } from "node:path";
 import { buffer } from "node:stream/consumers";
 import { fileURLToPath } from "node:url";
 import vue from "@vitejs/plugin-vue";
@@ -21,11 +21,11 @@ import type { DocumentOptions } from "./prerender.ts";
 import { searchIndexJson, searchMeta } from "./search-index.ts";
 import { devPageUrl, devSearchIndexUrl } from "./search-shared.ts";
 import { appModuleCode, pluginRoutes, routesModuleCode, selectPlugins } from "./plugin.ts";
-import type { PluginFile, RenderedPage, VaporpressPlugin } from "./plugin.ts";
+import type { PluginContext, PluginFile, RenderedPage, VaporpressPlugin } from "./plugin.ts";
 
 export type { BuildFiles } from "./prerender.ts";
 export { definePlugin } from "./plugin.ts";
-export type { PluginFile, PluginFilesContext, PluginHead, RenderedPage, RouteContext, RouteHandler, VaporpressPlugin, WorkerRoute } from "./plugin.ts";
+export type { PluginContext, PluginFile, PluginFilesContext, PluginHead, RenderedPage, RouteContext, RouteHandler, VaporpressPlugin, WorkerRoute } from "./plugin.ts";
 export { pageMarkdown } from "./page-markdown.ts";
 export { siteFiles } from "./site-files.ts";
 export type { CardInput, SiteFilesOptions } from "./site-files.ts";
@@ -34,6 +34,8 @@ export { pageContent } from "./search-index.ts";
 export type { PageContentOptions } from "./search-index.ts";
 
 export interface VaporpressOptions extends DocumentOptions {
+  /** The public URL of the site, such as `https://docs.example.com`. The plugins read it from their context. */
+  readonly site?: string;
   /** The folder of the site. The default is the folder where Vite runs. */
   readonly root?: string;
   /** The module whose default export is the site, from `defineSite`. The path is relative to the root of Vite. */
@@ -81,6 +83,14 @@ const leanQuery = "?lean";
 const splitId = (id: string): { readonly file: string; readonly query: string } => {
   const index = id.indexOf("?");
   return index === -1 ? { file: id, query: "" } : { file: id.slice(0, index), query: id.slice(index) };
+};
+
+const fileTypes: Readonly<Record<string, string>> = {
+  ".xml": "application/xml",
+  ".txt": "text/plain; charset=utf-8",
+  ".md": "text/markdown; charset=utf-8",
+  ".json": "application/json",
+  ".png": "image/png",
 };
 
 const isPageFile = (file: string): boolean => file.endsWith(".md") || file.endsWith(".vue");
@@ -140,9 +150,11 @@ export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (opti
   const plugins = selectPlugins(defaults, options.plugins ?? [], options.disablePlugins ?? []);
   const hasRoutes = pluginRoutes(plugins).length > 0;
   const hasFiles = plugins.some((plugin) => plugin.files !== undefined);
-  const pluginFiles = (context: { readonly root: string; readonly pages: readonly RenderedPage[] }): Promise<readonly PluginFile[]> =>
-    Promise.all(plugins.map(async (plugin) => (await plugin.files?.(context)) ?? [])).then((lists) => lists.flat());
   const siteRoot = resolve(options.root ?? process.cwd());
+  const pluginContext: PluginContext = { site: options.site };
+  const llms = plugins.flatMap((plugin) => (plugin.llms === undefined ? [] : [plugin.llms]));
+  const pluginFiles = (pages: readonly RenderedPage[]): Promise<readonly PluginFile[]> =>
+    Promise.all(plugins.map(async (plugin) => (await plugin.files?.({ ...pluginContext, root: siteRoot, pages, llms })) ?? [])).then((lists) => lists.flat());
   const pagesDir = resolve(siteRoot, options.pages ?? "pages");
   const routeFiles = new Map<string, string>();
   const slotComponents = new Set(options.alwaysRenderSlots);
@@ -219,7 +231,7 @@ export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (opti
       return id === routesModule ? resolvedRoutesModule : undefined;
     },
     load(id) {
-      if (id === resolvedAppModule) return appModuleCode(resolve(siteRoot, options.app), plugins);
+      if (id === resolvedAppModule) return appModuleCode(resolve(siteRoot, options.app), plugins, pluginContext);
       return id === resolvedRoutesModule ? routesModuleCode(plugins) : undefined;
     },
     async buildStart() {
@@ -244,7 +256,7 @@ export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (opti
       const devPages = async (): Promise<readonly RenderedPage[]> => renderPages(await loadServerEntry());
       let devFiles: Promise<readonly PluginFile[]> | undefined;
       const readDevFiles = (): Promise<readonly PluginFile[]> => {
-        devFiles ??= devPages().then((pages) => pluginFiles({ root: siteRoot, pages }));
+        devFiles ??= devPages().then(pluginFiles);
         return devFiles;
       };
       const worker = server.environments["worker"];
@@ -271,11 +283,13 @@ export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (opti
         if (hasFiles) {
           server.middlewares.use((request, response, next) => {
             const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
-            if (request.method !== "GET") return next();
+            if (request.method !== "GET" && request.method !== "HEAD") return next();
             void readDevFiles().then((files) => {
               const file = files.find((candidate) => candidate.path === pathname);
               if (file === undefined) return next();
-              response.end(file.content);
+              const type = fileTypes[extname(pathname)];
+              if (type !== undefined) response.setHeader("Content-Type", type);
+              response.end(request.method === "HEAD" ? undefined : file.content);
             }, next);
           });
         }
@@ -317,7 +331,7 @@ export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (opti
         search: options.search === true,
         assetsDir: client.config.build.assetsDir,
       });
-      await writePluginFiles(outDir, await pluginFiles({ root: siteRoot, pages }));
+      await writePluginFiles(outDir, await pluginFiles(pages));
       const worker = builder.environments["worker"];
       if (worker !== undefined) {
         await builder.build(worker);

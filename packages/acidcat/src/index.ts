@@ -26,6 +26,7 @@ export const acidcat = (options: AcidCatOptions = {}): VaporpressPlugin => {
     name: "acidcat",
     enhance: source("enhance.ts"),
     routes: [{ path: "/*", module: source("worker.ts") }],
+    llms: "## For agents\n\n- [MCP server](/mcp): the pages of this site as MCP tools.\n- [HTTP API](/api/capabilities): the same capabilities over HTTP. The catalog is at /api/catalog.",
     files: ({ pages }) => {
       content = siteContent(pages);
       return [{ path: contentPath, content: JSON.stringify(content) }];
