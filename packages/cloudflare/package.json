@@ -1,6 +1,6 @@
 {
   "name": "@vaporpress/cloudflare",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "The adapter that packages a vaporpress site for cf deploy --prebuilt: the worker routes in a Worker, and the pages as its assets.",
   "license": "MIT",
   "repository": {
