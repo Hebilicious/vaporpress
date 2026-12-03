@@ -17,18 +17,24 @@ Give the adapter to the `plugins` option of `vaporpress`, next to the plugins th
 import { fileURLToPath } from "node:url";
 import { cloudflare } from "@vaporpress/cloudflare";
 import { defineConfig } from "vite";
-import { vaporpress } from "vaporpress/vite";
+import { definePlugin, vaporpress } from "vaporpress/vite";
+
+const greeting = definePlugin({
+  name: "greeting",
+  routes: [{ path: "/greet/:name?", module: fileURLToPath(new URL("src/greeting.ts", import.meta.url)) }],
+});
 
 export default defineConfig({
   plugins: vaporpress({
     root: fileURLToPath(new URL(".", import.meta.url)),
     app: "src/app.ts",
     plugins: [
-      myPlugin,
+      greeting,
       cloudflare({
         worker: {
           name: "my-site",
           compatibilityDate: "2026-11-01",
+          env: { GREETING: { type: "text", value: "Hello" } },
           assets: { runWorkerFirst: ["/feed.xml"] },
         },
       }),
@@ -45,15 +51,15 @@ export default defineConfig({
 | `assets.notFoundHandling` | `"404-page"`, so a path that has no page gets `404.html`. The site can set another value |
 | `env.ASSETS` | The binding of the assets |
 
-A rule of Cloudflare is not a `URLPattern`. So the rule of a route ends with `*` at the first part that is not plain text: the route `/api/:name` gives the rule `/api/*`. When no worker route answers a request, the Worker gives it to the assets, so a rule can match more paths than the route. Cloudflare refuses a rule that another rule makes redundant, so the adapter removes it: with the rule `/*`, the rule `/api/*` goes away.
+A rule of Cloudflare is not a `URLPattern`. So the rule of a route ends with `*` at the first part that is not plain text: the route `/greet/:name?` gives the rule `/greet*`. The rule has no `/` before the `*`, so it matches `/greet` and `/greet/ada`. When no worker route answers a request, the Worker gives it to the assets, so a rule can match more paths than the route. Cloudflare refuses a rule that another rule makes redundant, so the adapter removes it: with the rule `/*`, the rule `/greet*` goes away.
 
 `vaporpress` turns on the `acidcat` plugin, whose route is `/*`. So every request goes to the Worker first. The Worker gives each request that no route answers to the assets, and a path that has no page gets `404.html` with the status 404.
 
-A site with no worker route gets an output with the assets only, and no Worker code.
+A site with no worker route gets an output with the assets only, and no Worker code. This output has no `assets.runWorkerFirst`, because no Worker runs: the adapter ignores the rules of the site.
 
 ## Routes on Cloudflare
 
-The Worker gives its `env` and its `ctx` to each route, as the `env` and the `ctx` of the context of the route. The type of each one is `unknown`, so check it before you use it:
+The Worker gives its `env` and its `ctx` to each route, as the `env` and the `ctx` of [the context of the route](../core/README.md#plugins). Check the type of each one before you use it:
 
 ```ts
 // src/greeting.ts
@@ -67,7 +73,7 @@ const greeting: RouteHandler = (_request, { env }) => (hasGreeting(env) ? new Re
 export default greeting;
 ```
 
-Declare the bindings in `worker.env` of the options, such as `GREETING: { type: "text", value: "Hello" }`. In dev, the routes run in Node, and `env` and `ctx` are `undefined`.
+Declare the bindings in `worker.env` of the options, as the example of [Configure](#configure) does.
 
 The adapter builds the routes for workerd. A package resolves with the conditions `workerd`, `worker` and `browser`, in the order of its `exports`. An import of `cloudflare:workers` or of another `cloudflare:` module stays in the bundle as an import, and workerd gives the module. The dev server does not have these modules.
 

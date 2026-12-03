@@ -22,10 +22,12 @@ const readRoutePatterns = async (file: string): Promise<readonly string[]> => {
   return patterns;
 };
 
-/** A `run_worker_first` rule that matches at least every path that the `URLPattern` pathname matches. The Worker gives the other paths to the assets. */
+/** A `run_worker_first` rule that matches at least every path that the `URLPattern` pathname matches. The Worker gives the other paths to the assets. An optional part can match the path with no `/` before it, such as `/greet` for `/greet/:name?`. */
 const workerFirstRule = (pattern: string): string => {
   const special = pattern.search(/[:*(){}?+\\]/);
-  return special === -1 ? pattern : `${pattern.slice(0, special)}*`;
+  if (special === -1) return pattern;
+  const prefix = pattern.slice(0, special);
+  return `${prefix.length > 1 && prefix.endsWith("/") ? prefix.slice(0, -1) : prefix}*`;
 };
 
 const coveredBy = (rule: string, other: string): boolean => other !== rule && other.endsWith("*") && !other.startsWith("!") && !rule.startsWith("!") && rule.startsWith(other.slice(0, -1));
@@ -58,7 +60,7 @@ export const cloudflare = (options: CloudflareOptions): VaporpressPlugin =>
           await mkdir(workerDir, { recursive: true });
           await cp(resolve(root, client.config.build.outDir), join(workerDir, "assets"), { recursive: true });
           if (worker === undefined) {
-            await writeFile(join(workerDir, "worker.config.json"), JSON.stringify({ ...site, assets }));
+            await writeFile(join(workerDir, "worker.config.json"), JSON.stringify({ ...site, assets: { ...assets, runWorkerFirst: undefined } }));
           } else {
             const workerOutDir = resolve(root, worker.config.build.outDir);
             const siteRules = Array.isArray(site.assets?.runWorkerFirst) ? site.assets.runWorkerFirst : [];

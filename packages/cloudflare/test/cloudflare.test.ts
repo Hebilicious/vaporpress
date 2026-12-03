@@ -39,20 +39,13 @@ const build = async (mode = "production"): Promise<void> => {
   await builder.buildApp();
 };
 
-let home = "";
-let miniflare: Miniflare | undefined;
-let rules: readonly string[] = [];
-
-before(async () => {
-  home = await mkdtemp(join(tmpdir(), "vaporpress-cf-"));
-  await build();
+const serve = async (): Promise<{ readonly miniflare: Miniflare; readonly rules: readonly string[] }> => {
   const config: unknown = JSON.parse(await readFile(join(workerDir, "worker.config.json"), "utf8"));
   assert.ok(isWorkerOutput(config));
-  rules = config.assets.runWorkerFirst;
   const modules = await Promise.all(
     Object.entries(config.manifest.modules).map(async ([name, module]) => [name, { ...module, contents: await readFile(join(workerDir, "bundle", name), "utf8") }] as const),
   );
-  miniflare = new Miniflare({
+  const miniflare = new Miniflare({
     workers: [
       {
         config: {
@@ -63,6 +56,17 @@ before(async () => {
       },
     ],
   });
+  return { miniflare, rules: config.assets.runWorkerFirst };
+};
+
+let home = "";
+let miniflare: Miniflare | undefined;
+let rules: readonly string[] = [];
+
+before(async () => {
+  home = await mkdtemp(join(tmpdir(), "vaporpress-cf-"));
+  await build();
+  ({ miniflare, rules } = await serve());
 });
 
 after(async () => {
@@ -70,9 +74,9 @@ after(async () => {
   await rm(home, { recursive: true, force: true });
 });
 
-const get = async (path: string, headers: Record<string, string> = {}): Promise<{ readonly status: number; readonly type: string; readonly body: string }> => {
-  assert.ok(miniflare);
-  const response = await miniflare.dispatchFetch(`http://site.test${path}`, { headers });
+const get = async (path: string, headers: Record<string, string> = {}, server = miniflare): Promise<{ readonly status: number; readonly type: string; readonly body: string }> => {
+  assert.ok(server);
+  const response = await server.dispatchFetch(`http://site.test${path}`, { headers });
   return { status: response.status, type: response.headers.get("Content-Type") ?? "", body: await response.text() };
 };
 
@@ -107,6 +111,17 @@ describe("the Cloudflare adapter", () => {
     assert.deepEqual(JSON.parse(hello.body), { hello: "ada", greeting: "Hello from env", sameEnv: true, waitUntil: true, runtime: "workerd" });
   });
 
+  test("sends each path that a route matches to the Worker, with no catch-all route", async () => {
+    await build("routes");
+    const routes = await serve();
+    try {
+      assert.equal((await get("/hello", {}, routes.miniflare)).status, 200);
+      assert.match((await get("/", {}, routes.miniflare)).body, /<h1[^>]*>Home<\/h1>/);
+    } finally {
+      await routes.miniflare.dispose();
+    }
+  });
+
   test("marks the output as a Preview when cf builds a Preview", async () => {
     process.env["CLOUDFLARE_PREVIEW_BUILD"] = "true";
     try {
@@ -121,7 +136,7 @@ describe("the Cloudflare adapter", () => {
     assert.match(stderr, /This build output is for a Preview/);
   });
 
-  test("writes an output of assets only for a site with no worker route", async () => {
+  test("writes an output of assets only, with no rule of the site, for a site with no worker route", async () => {
     await build("static");
     const config: unknown = JSON.parse(await readFile(join(workerDir, "worker.config.json"), "utf8"));
     assert.ok(isRecord(config) && config["manifest"] === undefined);

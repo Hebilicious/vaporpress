@@ -79,8 +79,10 @@ export const appModuleCode = (app: string, plugins: readonly VaporpressPlugin[])
   ].join("\n");
 };
 
+export const pluginRoutes = (plugins: readonly VaporpressPlugin[]): readonly WorkerRoute[] => plugins.flatMap((plugin) => plugin.routes ?? []);
+
 export const routesModuleCode = (plugins: readonly VaporpressPlugin[]): string => {
-  const routes = plugins.flatMap((plugin) => plugin.routes ?? []);
+  const routes = pluginRoutes(plugins);
   return [
     ...routes.map((route, index) => `import handler${index} from ${JSON.stringify(route.module)};`),
     `export const routes = [${routes.map((route, index) => `{ path: ${JSON.stringify(route.path)}, handler: handler${index} }`).join(", ")}];`,
