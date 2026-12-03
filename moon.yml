@@ -20,7 +20,19 @@ tasks:
     args: ["-p", "."]
     inputs: ["scripts/**/*.ts", "tsconfig.json", "tsconfig.base.json"]
 
+  npm-install:
+    description: "Pack the npm packages with pnpm, install the tarballs into a new site in .out/npm-install/, type-check the site, build it with vite build, and check the pages, the files of acidcat and the output of the Cloudflare adapter. It fails when a tarball misses a file that the site needs."
+    command: "node"
+    args: ["scripts/check-npm-install.ts"]
+    deps: ["#npm-package:build"]
+    inputs:
+      - "scripts/npm-packages.ts"
+      - "scripts/check-npm-install.ts"
+      - "packages/*/{package.json,README.md,LICENSE}"
+      - "packages/*/src/**/*"
+      - "packages/*/dist/**/*"
+
   verify:
-    description: "Every check: the lint, the type checks and the tests."
+    description: "Every check: the lint, the type checks, the tests, and the install of the npm packages from their tarballs."
     command: "noop"
-    deps: ["lint", "typecheck", "core:typecheck", "core:test", "acidcat:typecheck", "acidcat:test", "vaporpress:typecheck", "vaporpress:test", "cloudflare:typecheck", "cloudflare:test"]
+    deps: ["lint", "typecheck", "npm-install", "core:typecheck", "core:test", "acidcat:typecheck", "acidcat:test", "vaporpress:typecheck", "vaporpress:test", "cloudflare:typecheck", "cloudflare:test"]

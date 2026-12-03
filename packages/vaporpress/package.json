@@ -1,8 +1,21 @@
 {
   "name": "vaporpress",
   "version": "0.0.0",
-  "private": true,
+  "description": "A framework for documentation sites: Markdown pages, Vue in Vapor mode, static pages that hydrate, and the pages of the site for agents.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hebilicious/vaporpress.git",
+    "directory": "packages/vaporpress"
+  },
   "type": "module",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "engines": {
+    "node": ">=26"
+  },
   "dependencies": {
     "@vaporpress/acidcat": "workspace:*",
     "@vaporpress/core": "workspace:*"
@@ -19,5 +32,39 @@
     "./data": "./src/data.ts",
     "./search": "./src/search.ts",
     "./acidcat": "./src/acidcat.ts"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true,
+    "exports": {
+      "./vite": {
+        "types": "./dist/vite.d.ts",
+        "default": "./dist/vite.js"
+      },
+      "./client": {
+        "types": "./dist/client.d.ts",
+        "default": "./src/client.ts"
+      },
+      "./behaviors": {
+        "types": "./dist/behaviors.d.ts",
+        "default": "./src/behaviors.ts"
+      },
+      "./markdown": {
+        "types": "./dist/markdown.d.ts",
+        "default": "./dist/markdown.js"
+      },
+      "./data": {
+        "types": "./dist/data.d.ts",
+        "default": "./dist/data.js"
+      },
+      "./search": {
+        "types": "./dist/search.d.ts",
+        "default": "./src/search.ts"
+      },
+      "./acidcat": {
+        "types": "./dist/acidcat.d.ts",
+        "default": "./src/acidcat.ts"
+      }
+    }
   }
 }

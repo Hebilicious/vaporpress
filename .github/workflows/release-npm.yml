@@ -1,0 +1,46 @@
+name: Release npm
+
+# Publishes the version that the tag npm/v<version> names, with npm trusted publishing: npm trusts this workflow of
+# this repository through OIDC, so the job has no npm token, and each version has provenance.
+# See .agents/skills/npm-release.
+on:
+  push:
+    tags: ["npm/v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-npm
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: publish to npm
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: moonrepo/setup-toolchain@261c62cb5b0f580c7be7c8cd0f023a2e96756095 # v0.6.4
+        with:
+          auto-install: true
+
+      - run: pnpm install --frozen-lockfile
+
+      # The Playwright version decides the Chromium build.
+      - id: playwright
+        run: echo "version=$(pnpm --filter @vaporpress/core exec playwright --version)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium-headless-shell
+
+      - run: moon run verify
+
+      - run: node scripts/publish-npm.ts --version "${GITHUB_REF_NAME#npm/v}"

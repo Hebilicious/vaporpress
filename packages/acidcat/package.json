@@ -1,8 +1,21 @@
 {
   "name": "@vaporpress/acidcat",
   "version": "0.0.0",
-  "private": true,
+  "description": "The default plugin of vaporpress that serves the pages of a site to agents over WebMCP, MCP and HTTP, with AcidCat.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hebilicious/vaporpress.git",
+    "directory": "packages/acidcat"
+  },
   "type": "module",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "engines": {
+    "node": ">=26"
+  },
   "dependencies": {
     "@acid-cat/core-ts": "catalog:",
     "@vaporpress/core": "workspace:*",
@@ -24,5 +37,19 @@
   "exports": {
     ".": "./src/index.ts",
     "./capabilities": "./src/capabilities.ts"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true,
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./capabilities": {
+        "types": "./dist/capabilities.d.ts",
+        "default": "./src/capabilities.ts"
+      }
+    }
   }
 }

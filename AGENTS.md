@@ -4,6 +4,8 @@ This repository contains vaporpress, a framework for documentation sites. Read [
 
 We use Quadratique for issues: every task is an issue there. Use the `quadratique` skill (`.agents/skills/quadratique/SKILL.md`) for anything about tasks.
 
+Use the `npm-release` skill (`.agents/skills/npm-release/SKILL.md`) to release, to fix a failed release, or to add an npm package.
+
 ## Writing style
 
 - The repository is standalone. Write each document so that a new reader understands it without other context.

@@ -1,5 +1,6 @@
 language: "typescript"
 layer: "library"
+tags: ["npm-package"]
 
 project:
   title: "@vaporpress/cloudflare"

@@ -18,7 +18,7 @@ A framework for documentation sites:
 | [`@vaporpress/acidcat`](packages/acidcat/README.md) | The default plugin that gives the pages of a site to agents |
 | [`@vaporpress/cloudflare`](packages/cloudflare/README.md) | The adapter for Cloudflare Workers: the worker routes in a Worker, and the pages as its assets, for `cf deploy --prebuilt`. Its README tells how to deploy |
 
-The packages are private, and they are not on npm yet.
+The packages are on npm. A site installs `vaporpress`, as [Install](packages/vaporpress/README.md#install) tells.
 
 [`CONTRIBUTING.md`](CONTRIBUTING.md) tells how to contribute.
 
