@@ -5,18 +5,18 @@ description: |
 ---
 # npm releases
 
-The four npm packages are `@vaporpress/core`, `@vaporpress/acidcat`, `vaporpress` and `@vaporpress/cloudflare`. They have one version, and they are released together (the `linked-versions` plugin in `release-please-config.json`). The workflow `release-npm.yml` publishes them, with trusted publishing and provenance. It has no npm token, and it needs none.
+The four npm packages are `@vaporpress/core`, `@vaporpress/acidcat`, `vaporpress` and `@vaporpress/cloudflare`. The `linked-versions` plugin in `release-please-config.json` gives them one version. The workflow `release-npm.yml` publishes them. [CONTRIBUTING.md](../../../CONTRIBUTING.md#releases) tells why the release uses release-please, the GitHub App `heb-release` and npm trusted publishing.
 
 ## Rules
 
 - Only `release-npm.yml` publishes a version. Never publish a version from a computer. Such a version has no provenance, and npm never accepts its version number again, also after an unpublish. The only publish from a computer is the empty placeholder that reserves the name of a new package (see [Add an npm package](#add-an-npm-package)).
-- Never put an npm token in CI. Trusted publishing replaces the token.
+- Never put an npm token in CI.
 - Never change a version or a `CHANGELOG.md` by hand. release-please writes them. It also writes the version in the line of `packages/cloudflare/src/index.ts` that has the marker `x-release-please-version`.
 - A trusted publisher is part of the release. A release is done when each package has the new version on npm with provenance.
 
 ## Release
 
-1. release-please keeps the pull request `chore(release): release main` open. It lists each package and its new version. The token of the GitHub App `heb-release` opens it, so its checks run.
+1. release-please keeps the pull request `chore(release): release main` open. It lists each package and its new version.
 2. On each push to `main`, `release.yml` writes the pull request again on top of `main` (`always-update`). Wait for that run and for the checks of the pull request. Do not update its branch by hand: the next run of `release.yml` writes it again, and a merge commit fails the `semantic` check.
 3. When the checks pass, merge it with `gh pr merge <number> --squash`, and pull `main`.
 4. `release.yml` tags each package (`vaporpress@<version>`, `@vaporpress/core@<version>`, and the others). When the release of `vaporpress` exists and the tag `npm/v<version>` does not, it makes that tag. It does this on each run, so a run that stopped after the release of `vaporpress` makes the tag when the job runs again. The tag `npm/v<version>` starts `release-npm.yml`. It runs `moon run verify`, then `node scripts/publish-npm.ts --version <version>`.
@@ -74,9 +74,7 @@ npm accepts a trusted publisher only for a package that exists. `npm trust githu
    rm -rf "$dir"
    ```
 
-3. npm validates a trusted publisher at its first publish from CI. A trusted publisher that is not validated expires 48 hours after it was made. So reserve the name less than 48 hours before the release. If the trusted publisher expired, add it again with the same `npm trust github` command.
-
-The placeholders of the four packages and their trusted publishers were made on 2026-12-03 at 13:46 UTC. If the first release does not publish before 2026-12-05 at 13:46 UTC, add the trusted publisher of each package again before the release.
+3. A trusted publisher that no publish from CI has validated expires 48 hours after it is made. Reserve the name less than 48 hours before the release. When the trusted publisher expired, add it again with the same `npm trust github` command.
 
 ## Check a trusted publisher
 

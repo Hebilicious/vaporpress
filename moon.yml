@@ -21,7 +21,7 @@ tasks:
     inputs: ["scripts/**/*.ts", "tsconfig.json", "tsconfig.base.json"]
 
   npm-install:
-    description: "Pack the npm packages with pnpm, install the tarballs into a new site in .out/npm-install/, type-check the site, build it with vite build, and check the pages, the files of acidcat and the output of the Cloudflare adapter. It fails when a tarball misses a file that the site needs."
+    description: "Pack the npm packages with pnpm, install the tarballs into a new site in .out/npm-install/ with a later Vite than the catalog, type-check the site, serve it with the dev server of Vite, build it with vite build, and check the pages, the files of acidcat and the output of the Cloudflare adapter. It fails when a tarball misses a file that the site needs."
     command: "node"
     args: ["scripts/check-npm-install.ts"]
     deps: ["#npm-package:build"]

@@ -34,6 +34,11 @@ catalog:
   yaml: 2.9.1
   zod: 4.6.7
 
+catalogs:
+  peers:
+    vite: ^8.3.8
+    vue: ^3.6.0-rc.17
+
 patchedDependencies:
   "@vue/runtime-vapor@3.6.0-rc.17": patches/@vue__runtime-vapor@3.6.0-rc.17.patch
   "@vue/server-renderer@3.6.0-rc.17": patches/@vue__server-renderer@3.6.0-rc.17.patch

@@ -1,4 +1,4 @@
 declare module "*?image" {
-  const image: import("./images.ts").Image;
+  const image: import("@vaporpress/core/client").Image;
   export default image;
 }

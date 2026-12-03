@@ -2,6 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
   "bootstrap-sha": "9f042108b92d2b274cbeff1635d933b154edb336",
   "bump-minor-pre-major": true,
+  "initial-version": "0.1.0",
   "always-update": true,
   "group-pull-request-title-pattern": "chore(release): release ${branch}",
   "pull-request-header": "Merge this pull request to release the packages below. The tag `npm/v<version>` then starts release-npm.yml, which publishes each package to npm.",

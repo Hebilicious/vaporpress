@@ -10,6 +10,8 @@ Add `@vaporpress/cloudflare` to the dependencies of the site. It installs `cf` t
 pnpm add @vaporpress/cloudflare
 ```
 
+`vite` is a peer dependency: the adapter uses the Vite of the site.
+
 ## Configure
 
 Give the adapter to the `plugins` option of `vaporpress`, next to the plugins that add worker routes:

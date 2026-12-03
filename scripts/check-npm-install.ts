@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { npmPackages, pack, parseObject, root, stringMember, stringRecord } from "./npm-packages.ts";
@@ -22,10 +22,20 @@ const packages = npmPackages.map((npmPackage) => {
 
 const tarballs = Object.fromEntries(packages.map(({ name, tarball }) => [name, tarball]));
 
+const catalogVite = installedVersion("packages/core", "vite");
+
+const siteDependencies = {
+  vaporpress: tarballs["vaporpress"],
+  "@vaporpress/cloudflare": tarballs["@vaporpress/cloudflare"],
+  vite: `^${catalogVite} >${catalogVite}`,
+  vue: installedVersion("packages/core", "vue"),
+  typescript: installedVersion(".", "typescript"),
+};
+
 const lockedVersions = Object.fromEntries(
   packages.flatMap(({ directory, file, manifest }) =>
     Object.keys(stringRecord(manifest, "dependencies", file))
-      .filter((name) => !(name in tarballs))
+      .filter((name) => !(name in tarballs) && !(name in siteDependencies))
       .map((name) => [name, installedVersion(directory, name)]),
   ),
 );
@@ -40,13 +50,7 @@ const files: Record<string, string> = {
   "package.json": JSON.stringify({
     private: true,
     type: "module",
-    dependencies: {
-      vaporpress: tarballs["vaporpress"],
-      "@vaporpress/cloudflare": tarballs["@vaporpress/cloudflare"],
-      vite: lockedVersions["vite"],
-      vue: lockedVersions["vue"],
-      typescript: installedVersion(".", "typescript"),
-    },
+    dependencies: siteDependencies,
   }),
   "pnpm-workspace.yaml": blockYaml({ overrides: { ...tarballs, ...lockedVersions }, allowBuilds: { esbuild: true, workerd: true } }),
   "tsconfig.json": JSON.stringify({
@@ -67,6 +71,7 @@ export default defineConfig({
 });
 `,
   "src/env.d.ts": `/// <reference types="vite/client" />
+/// <reference types="vaporpress/image" />
 declare module "*.vue" {
   import type { VaporComponent } from "vue";
   const component: VaporComponent;
@@ -78,11 +83,17 @@ import Layout from "./Layout.vue";
 
 export default defineSite({ layout: Layout, title: (page) => page.title });
 `,
+  "src/hero.ts": `import hero from "./hero.png?image";
+
+export const heroImage: { readonly src: string; readonly width: number } = hero;
+`,
   "src/Layout.vue": `<script setup lang="ts">
 import { RouterView } from "vaporpress/client";
+import { heroImage } from "./hero.ts";
 </script>
 
 <template>
+  <img v-bind="heroImage" alt="" />
   <main data-search><RouterView /></main>
 </template>
 `,
@@ -103,17 +114,34 @@ import { data } from "../src/count.data.ts";
 Count: {{ data.count }}
 `,
   "pages/404.md": "# Not found\n",
+  "serve.mjs": `import { createServer } from "vite";
+
+const server = await createServer({ logLevel: "warn", server: { port: 0 } });
+await server.listen();
+const page = await fetch(server.resolvedUrls.local[0], { headers: { accept: "text/html" } });
+const llms = await fetch(new URL("llms.txt", server.resolvedUrls.local[0]));
+console.log(JSON.stringify({ page: page.status, llms: llms.status, body: await llms.text() }));
+await server.close();
+`,
 };
 for (const [name, content] of Object.entries(files)) {
   mkdirSync(path.dirname(path.join(site, name)), { recursive: true });
   writeFileSync(path.join(site, name), content);
 }
+copyFileSync(path.join(root, "packages/core/test/fixture/pages/guide/diagram.png"), path.join(site, "src/hero.png"));
 
 const run = (command: string, args: readonly string[]) => execFileSync(command, args, { cwd: site, stdio: "inherit" });
 
 run("pnpm", ["install", "--prefer-offline"]);
 run(path.join(site, "node_modules", ".bin", "tsc"), ["-p", "."]);
 run(path.join(site, "node_modules", ".bin", "vite"), ["build"]);
+
+const siteVite = installedVersion(path.relative(root, site), "vite");
+if (siteVite === catalogVite) throw new Error(`The site installed Vite ${siteVite}, the version of the catalog. It must install a later version.`);
+const served = parseObject(execFileSync("node", ["serve.mjs"], { cwd: site, encoding: "utf8" }), "The output of serve.mjs");
+if (served["page"] !== 200 || served["llms"] !== 200 || !stringMember(served, "body", "The output of serve.mjs").includes("Installed")) {
+  throw new Error(`The dev server of Vite ${siteVite} did not serve the site: HTTP ${String(served["page"])} for /, HTTP ${String(served["llms"])} for /llms.txt.\n${String(served["body"])}`);
+}
 
 const expected: Record<string, string> = {
   "dist/index.html": "Count: 3",
@@ -127,4 +155,4 @@ const failures = Object.entries(expected).flatMap(([name, text]) => {
   return readFileSync(file, "utf8").includes(text) ? [] : [`${name} does not contain "${text}".`];
 });
 if (failures.length > 0) throw new Error(`The site that installs the tarballs did not build as expected:\n${failures.join("\n")}`);
-console.log(`The tarballs install, type-check and build a site in ${path.relative(root, site)}.`);
+console.log(`The tarballs install, type-check, serve and build a site with Vite ${siteVite} in ${path.relative(root, site)}.`);

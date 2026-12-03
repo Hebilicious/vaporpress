@@ -20,6 +20,8 @@ Add `vaporpress`, `vue` and `vite` to the dependencies of the site:
 pnpm add vaporpress vue vite
 ```
 
+`vite` and `vue` are peer dependencies of vaporpress: the framework uses the Vite and the Vue of the site. vaporpress accepts Vite 8.3.8 or a later Vite 8, and Vue 3.6.0-rc.17 or a later Vue 3.
+
 vaporpress needs Node.js 26 or later. The site also applies the patches of Vue that [Patched dependencies](#patched-dependencies) lists.
 
 ### Patched dependencies

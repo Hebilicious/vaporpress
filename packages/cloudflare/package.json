@@ -28,6 +28,9 @@
     "vite": "catalog:",
     "vue": "catalog:"
   },
+  "peerDependencies": {
+    "vite": "catalog:peers"
+  },
   "exports": {
     ".": "./src/index.ts"
   },

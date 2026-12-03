@@ -22,7 +22,13 @@
   },
   "devDependencies": {
     "@types/node": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vue": "catalog:"
+  },
+  "peerDependencies": {
+    "vite": "catalog:peers",
+    "vue": "catalog:peers"
   },
   "exports": {
     "./vite": "./src/vite.ts",
@@ -31,7 +37,8 @@
     "./markdown": "./src/markdown.ts",
     "./data": "./src/data.ts",
     "./search": "./src/search.ts",
-    "./acidcat": "./src/acidcat.ts"
+    "./acidcat": "./src/acidcat.ts",
+    "./image": "./src/image.d.ts"
   },
   "publishConfig": {
     "access": "public",
@@ -64,6 +71,9 @@
       "./acidcat": {
         "types": "./dist/acidcat.d.ts",
         "default": "./src/acidcat.ts"
+      },
+      "./image": {
+        "types": "./src/image.d.ts"
       }
     }
   }

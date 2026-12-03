@@ -8,6 +8,8 @@ This document is for the authors of plugins and of adapters. A plugin or an adap
 pnpm add @vaporpress/core
 ```
 
+`vite` and `vue` are peer dependencies: the package uses the Vite and the Vue of the site.
+
 ## Plugins
 
 A plugin is an object. A site gives its plugins to the `plugins` option of `vaporpress`:

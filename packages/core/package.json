@@ -23,9 +23,7 @@
     "hast-util-from-html": "catalog:",
     "minisearch": "catalog:",
     "satteri": "catalog:",
-    "vite": "catalog:",
     "sharp": "catalog:",
-    "vue": "catalog:",
     "vue-router": "catalog:",
     "yaml": "catalog:"
   },
@@ -33,7 +31,13 @@
     "@types/hast": "catalog:",
     "@types/node": "catalog:",
     "playwright": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vue": "catalog:"
+  },
+  "peerDependencies": {
+    "vite": "catalog:peers",
+    "vue": "catalog:peers"
   },
   "exports": {
     "./vite": "./src/vite.ts",
@@ -41,7 +45,8 @@
     "./behaviors": "./src/behaviors/index.ts",
     "./markdown": "./src/markdown.ts",
     "./data": "./src/data.ts",
-    "./search": "./src/search.ts"
+    "./search": "./src/search.ts",
+    "./image": "./src/image-module.d.ts"
   },
   "publishConfig": {
     "access": "public",
@@ -70,6 +75,9 @@
       "./search": {
         "types": "./dist/search.d.ts",
         "default": "./src/search.ts"
+      },
+      "./image": {
+        "types": "./src/image-module.d.ts"
       }
     }
   }
