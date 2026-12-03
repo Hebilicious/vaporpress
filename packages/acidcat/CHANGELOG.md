@@ -1,0 +1,9 @@
+# Changelog
+
+## 0.1.0 (2026-12-03)
+
+
+### Features
+
+* **acidcat:** serve the pages of a site to agents over WebMCP, MCP and HTTP, on by default ([#6](https://github.com/Hebilicious/vaporpress/issues/6)) ([b44b416](https://github.com/Hebilicious/vaporpress/commit/b44b416ba2cc5f4b9a839561afeec99ca6702ab0))
+* **core:** write the sitemap, robots.txt, the head links, social cards and the Markdown files of a site with the default plugin site-files ([#10](https://github.com/Hebilicious/vaporpress/issues/10)) ([d3b047c](https://github.com/Hebilicious/vaporpress/commit/d3b047c2bf61ebc9cfa0168eab671d4832fe2333))
