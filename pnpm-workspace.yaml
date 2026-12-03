@@ -7,12 +7,17 @@ allowBuilds:
 # Strict mode makes `pnpm add` write the version here and `catalog:` in the package.
 catalogMode: strict
 catalog:
+  "@acid-cat/core-ts": 0.24.0
+  "@modelcontextprotocol/client": 2.4.0
   "@types/hast": 3.0.5
   "@types/node": 26.6.6
   "@vitejs/plugin-vue": 6.0.11
   "@vue/compiler-sfc": 3.6.0-rc.17
   esbuild: 0.28.2
   hast-util-from-html: 2.0.3
+  hast-util-to-mdast: 10.1.4
+  mdast-util-gfm: 3.1.0
+  mdast-util-to-markdown: 2.2.5
   minisearch: 7.2.0
   oxlint: 1.93.0
   oxlint-tsgolint: 7.0.2006
@@ -24,7 +29,13 @@ catalog:
   vue: 3.6.0-rc.17
   vue-router: 5.5.1
   yaml: 2.9.1
+  zod: 4.6.7
 
 patchedDependencies:
   "@vue/runtime-vapor@3.6.0-rc.17": patches/@vue__runtime-vapor@3.6.0-rc.17.patch
   "@vue/server-renderer@3.6.0-rc.17": patches/@vue__server-renderer@3.6.0-rc.17.patch
+minimumReleaseAgeExclude:
+  - "@acid-cat/catalog@0.24.0"
+  - "@acid-cat/core-ts@0.24.0"
+  - "@acid-cat/mcp-handshake@0.24.0"
+  - "@acid-cat/spec-ts@0.24.0"

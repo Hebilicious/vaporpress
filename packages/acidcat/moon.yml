@@ -1,0 +1,23 @@
+language: "typescript"
+layer: "library"
+
+project:
+  title: "@vaporpress/acidcat"
+  description: "The default plugin of vaporpress that serves the pages of a site to agents over WebMCP, MCP and HTTP, with AcidCat."
+
+toolchains:
+  default: ["javascript", "node", "pnpm"]
+
+tasks:
+  test:
+    description: "Build the fixture site with the plugin, with a capability of the site, and with the plugin turned off. Call the capabilities over MCP, HTTP and WebMCP in Chromium, and read the discovery files."
+    command: "node"
+    args: ["--test", "--test-timeout=120000", "test/"]
+    deps: ["core:browser"]
+    inputs: ["src/**/*", "test/**/*", "!test/fixture/dist/**", "package.json", "/packages/core/src/**/*", "/packages/core/test/static-server.ts"]
+
+  typecheck:
+    description: "Type-check the sources, the tests and the fixture site."
+    command: "tsc"
+    args: ["-p", "."]
+    inputs: ["src/**/*", "test/**/*.ts", "tsconfig.json", "/tsconfig.base.json"]

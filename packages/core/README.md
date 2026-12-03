@@ -68,4 +68,4 @@ An adapter is a plugin whose `vite` field adds a Vite plugin. A `buildApp` hook 
 
 ## Default plugins
 
-`createVaporpress(defaults)` of `@vaporpress/core/vite` gives a `vaporpress` function whose plugins start with `defaults`. A site turns a default plugin off with `disablePlugins: [name]`. A name that is not the name of a default plugin is an error. The `vaporpress` package is `createVaporpress` with its default plugins. The `vaporpress` function of `@vaporpress/core` has no default plugin.
+`createVaporpress(defaults)` of `@vaporpress/core/vite` gives a `vaporpress` function whose plugins start with `defaults`. A site turns a default plugin off with `disablePlugins: [name]`. A name that is not the name of a default plugin is an error. A plugin in `plugins` with the name of a default plugin replaces it, so a site gives options to a default plugin with a new instance of it. The `vaporpress` package is `createVaporpress` with its default plugins. The `vaporpress` function of `@vaporpress/core` has no default plugin.

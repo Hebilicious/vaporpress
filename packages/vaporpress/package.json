@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@vaporpress/acidcat": "workspace:*",
     "@vaporpress/core": "workspace:*"
   },
   "devDependencies": {
@@ -16,6 +17,7 @@
     "./behaviors": "./src/behaviors.ts",
     "./markdown": "./src/markdown.ts",
     "./data": "./src/data.ts",
-    "./search": "./src/search.ts"
+    "./search": "./src/search.ts",
+    "./acidcat": "./src/acidcat.ts"
   }
 }
