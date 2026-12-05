@@ -60,9 +60,10 @@ This skill gives the order of the work, the decisions and the traps. The README 
 
    ```sh
    pnpm add vaporpress @vaporpress/cloudflare vue@3.6.0-rc.17 vite
-   pnpm add -D typescript cf@$(npm view @vaporpress/cloudflare@0.1.0 dependencies.cf)
+   pnpm add -D typescript @types/node cf@$(npm view @vaporpress/cloudflare@0.1.0 dependencies.cf)
    ```
 
+   - `vite.config.ts` imports `node:url`, so `tsc` needs the types of Node.js. Without `@types/node` in the site, `tsc` can fail with `TS2591: Cannot find name 'node:url'`, or pass only because another package brings a copy.
    - `pnpm add vue` with no version installs Vue 3.5, which has no Vapor mode.
    - `@vaporpress/cloudflare` depends on `cf`, but pnpm links only the commands of the direct dependencies into `node_modules/.bin`. Without `cf` in the site, `pnpm exec cf` runs a global `cf` of another version, or nothing. Add the version of `cf` that the adapter depends on.
    - When the repository keeps its versions in a pnpm catalog, put the versions there and `catalog:` in `package.json`.
