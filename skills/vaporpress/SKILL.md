@@ -146,6 +146,7 @@ The first command lists the tools `site.pages.list`, `site.pages.read` and `site
 
 - `site` is the public URL of the deployed site, with no path. When the URL is not known before the first deploy, as for a new `workers.dev` URL, give a placeholder, such as `https://my-docs.example.workers.dev`, so the first build passes the check of the head. Deploy once, read the URL that `cf` prints, such as `https://my-docs.<subdomain>.workers.dev`, set `site` to it, then build and deploy again.
 - `siteFiles({ strict: true })` in `plugins` replaces the default plugin `site-files`, as the configuration of step 2 does.
+- To use images of your own for the social cards, such as one image for each section, give `image`, a module that returns `{ src, alt }` for a page, and `cards: false` so that the build renders no PNG card. [Social cards](https://github.com/Hebilicious/vaporpress/blob/vaporpress@0.1.0/packages/vaporpress/README.md#social-cards) shows the module.
 
 Check after `vite build`: `dist/sitemap-index.xml`, `dist/robots.txt` with a `Sitemap:` line, `dist/og/index.png`, `dist/llms.txt`, and `<link rel="canonical"` and `og:image` in `dist/index.html`.
 

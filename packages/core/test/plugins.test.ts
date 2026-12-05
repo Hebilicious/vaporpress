@@ -78,6 +78,7 @@ describe("the site-files plugin", () => {
     await rm(join(fixture, "node_modules/.vaporpress/og"), { recursive: true, force: true });
     await build("custom");
     await build("off");
+    await build("images");
     strictBuild = build("strict");
     await strictBuild.catch(() => undefined);
   });
@@ -122,6 +123,21 @@ describe("the site-files plugin", () => {
       const { dominant } = await sharp(join(fixture, "dist/custom/og", file)).stats();
       assert.ok(dominant.r > 200 && dominant.g < 50 && dominant.b < 50, `The card ${file} of the custom build is the red card of the template.`);
     }
+  });
+
+  test("gives a page the image and the alt text of the image module, and no card and no image tags to a page with no image when the cards are off", async () => {
+    const section = await readDist("images", "section-page/index.html");
+    for (const tag of [
+      `<meta property="og:image" content="${site}/og/section.jpg" data-page-head>`,
+      '<meta property="og:image:alt" content="The card of the section." data-page-head>',
+      '<meta name="twitter:card" content="summary_large_image" data-page-head>',
+      `<meta name="twitter:image" content="${site}/og/section.jpg" data-page-head>`,
+      '<meta name="twitter:image:alt" content="The card of the section." data-page-head>',
+    ]) assert.ok(section.includes(tag), tag);
+    const other = await readDist("images", "other/index.html");
+    assert.ok(other.includes(`<link rel="canonical" href="${site}/other/" data-page-head>`));
+    assert.doesNotMatch(other, /og:image|twitter:/);
+    assert.equal(await exists(join(fixture, "dist/images/og")), false);
   });
 
   test("writes llms.txt, llms-full.txt and the Markdown of each page, with the label of each tab panel and the title of each code frame before its content, and the language of each code block", async () => {

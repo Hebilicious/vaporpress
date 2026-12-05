@@ -29,6 +29,7 @@ export type { PluginContext, PluginFile, PluginFilesContext, PluginHead, Rendere
 export { pageMarkdown } from "./page-markdown.ts";
 export { siteFiles } from "./site-files.ts";
 export type { CardInput, SiteFilesOptions } from "./site-files.ts";
+export type { CardImage, PageImage } from "./site-head.ts";
 export { inlineScript } from "./inline-script.ts";
 export { pageContent } from "./search-index.ts";
 export type { PageContentOptions } from "./search-index.ts";

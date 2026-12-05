@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, globSync } from "node:fs";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import type { Logger } from "vite";
@@ -9,7 +9,7 @@ import type { PageData } from "./page.ts";
 import { pageMarkdown } from "./page-markdown.ts";
 import { definePlugin } from "./plugin.ts";
 import type { PluginFile, RenderedPage, VaporpressPlugin } from "./plugin.ts";
-import { cardPath, frontmatterImage } from "./site-head.ts";
+import { cardPath } from "./site-head.ts";
 
 export interface CardInput {
   readonly page: PageData;
@@ -20,6 +20,10 @@ export interface CardInput {
 export interface SiteFilesOptions {
   /** Returns the SVG of the social card of a page, 1200 by 630 pixels. */
   readonly card?: (input: CardInput) => string;
+  /** Renders a social card for each page that has no other image. With `false`, a page with no other image has no image tags. */
+  readonly cards?: boolean;
+  /** A module, relative to the root of Vite, whose default export is a `PageImage`: it gives the image and the alt text of the social card of a page. */
+  readonly image?: string;
   /** The `Content-Signal` values of `robots.txt`, such as `{ "ai-train": false }`. */
   readonly contentSignal?: Readonly<Partial<Record<"search" | "ai-input" | "ai-train", boolean>>>;
   /** Fails the build when a page has no title or no description, or when the option `site` of `vaporpress` is missing. */
@@ -28,9 +32,19 @@ export interface SiteFilesOptions {
 
 // The npm package runs this module from dist/, and Vite compiles the head module from the sources in src/.
 const headSource = fileURLToPath(new URL("../src/site-head.ts", import.meta.url));
+const headModule = "virtual:vaporpress/site-files-head";
 const cardWidth = 1200;
 const cardHeight = 630;
 const sitemapSize = 50_000;
+
+const headModuleCode = (cards: boolean, imageModule: string | undefined): string =>
+  [
+    `import { siteHead } from ${JSON.stringify(headSource)};`,
+    ...(imageModule === undefined
+      ? ["const image = undefined;"]
+      : [`import image from ${JSON.stringify(imageModule)};`, 'if (typeof image !== "function") throw new Error("The image module of site-files has no function as its default export.");']),
+    `export default siteHead(${JSON.stringify(cards)}, image);`,
+  ].join("\n");
 
 const escapeXml = (text: string): string => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 
@@ -112,7 +126,8 @@ export const siteFiles = (options: SiteFilesOptions = {}): VaporpressPlugin => {
   let cacheDir = "";
   let build = false;
   let logger: Logger | undefined;
-  const { strict = false } = options;
+  let imageModule: string | undefined;
+  const { cards = true, strict = false } = options;
   const inPublic = (pattern: string): boolean => publicDir !== "" && globSync(pattern, { cwd: publicDir }).length > 0;
 
   const check = (site: string | undefined, pages: readonly RenderedPage[]): void => {
@@ -128,15 +143,15 @@ export const siteFiles = (options: SiteFilesOptions = {}): VaporpressPlugin => {
     for (const problem of problems) logger?.warn(problem);
   };
 
-  const cards = (pages: readonly RenderedPage[]): Promise<PluginFile[]> => {
+  const cardFiles = (pages: readonly RenderedPage[]): Promise<PluginFile[]> => {
     const name = pages.find((page) => page.url === "/")?.page.title ?? "";
     const template = options.card ?? defaultCard;
-    return Promise.all(pages.filter(({ page }) => frontmatterImage(page) === undefined).map(async ({ url, page }) => ({ path: cardPath(url), content: await renderCard(template({ page, name }), cacheDir) })));
+    return Promise.all(pages.filter(({ url, head }) => head.includes(cardPath(url))).map(async ({ url, page }) => ({ path: cardPath(url), content: await renderCard(template({ page, name }), cacheDir) })));
   };
 
   return definePlugin({
     name: "site-files",
-    head: headSource,
+    head: headModule,
     files: async ({ site, pages: rendered, llms }) => {
       const pages = rendered.filter((page) => page.url !== "/404");
       if (build) check(site, pages);
@@ -147,16 +162,19 @@ export const siteFiles = (options: SiteFilesOptions = {}): VaporpressPlugin => {
         { path: "/llms-full.txt", content: markdown.map((file) => file.content).join("\n\n---\n\n") },
         ...(inPublic("robots.txt") ? [] : [{ path: "/robots.txt", content: robotsText(site, options.contentSignal) }]),
         ...(site === undefined || inPublic("sitemap*.xml") ? [] : sitemapFiles(site, pages)),
-        ...(site === undefined ? [] : await cards(pages)),
+        ...(site === undefined ? [] : await cardFiles(pages)),
       ];
     },
     vite: {
       name: "vaporpress:site-files",
+      resolveId: (id) => (id === headModule ? `\0${headModule}` : undefined),
+      load: (id) => (id === `\0${headModule}` ? headModuleCode(cards, imageModule) : undefined),
       configResolved(config) {
         publicDir = config.publicDir;
         cacheDir = join(config.root, "node_modules/.vaporpress/og");
         build = config.command === "build";
         logger = config.logger;
+        imageModule = options.image === undefined ? undefined : resolve(config.root, options.image);
       },
     },
   });
