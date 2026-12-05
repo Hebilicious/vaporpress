@@ -34,6 +34,15 @@ test("a page keeps its components, its script setup in Vapor mode and its styles
   assert.match(sfc, /<style scoped>\np \{ color: red; \}\n<\/style>/);
 });
 
+test("a script or a style tag in a fenced code block stays code", async () => {
+  const source = ["<script setup>", 'import Note from "./Note.vue";', "</script>", "", "```vue", "<script setup>", "const a = 1;", "</script>", "```", "", "~~~css", "<style>", "p { color: red; }", "</style>", "~~~"].join("\n");
+  const { sfc } = await compileMarkdown(source, "page.md");
+  assert.match(sfc, /<script vapor setup>\nimport Note from "\.\/Note\.vue";\n<\/script>/);
+  assert.match(sfc, /<code class="language-vue" v-pre="">&lt;script setup&gt;\nconst a = 1;\n&lt;\/script&gt;/);
+  assert.match(sfc, /<code class="language-css" v-pre="">&lt;style&gt;\np \{ color: red; \}\n&lt;\/style&gt;/);
+  assert.doesNotMatch(sfc, /const a = 1;\n<\/script>|^<style>/m);
+});
+
 test("code is not compiled by Vue", async () => {
   const { sfc } = await compileMarkdown("Use `{{ value }}`.\n\n```html\n<p>{{ value }}</p>\n```\n", "page.md");
   assert.match(sfc, /<code v-pre="">\{\{ value \}\}<\/code>/);

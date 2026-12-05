@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
-import { defineHastPlugin, markdownToHtml } from "satteri";
+import { defineHastPlugin, defineMdastPlugin, markdownToHtml } from "satteri";
 import type { HastNode, HastPluginList, MdastPluginList } from "satteri";
 import { parse as parseYaml } from "yaml";
 import { imageQuery, isConvertibleImage } from "./images.ts";
@@ -42,16 +42,17 @@ export const githubSlug = (text: string): string =>
     .replace(/[^\p{L}\p{M}\p{N}\p{Pc} -]/gu, "")
     .replace(/ /g, "-");
 
-const blockPattern = /^<(script|style)\b([^>]*)>[\s\S]*?^<\/\1>[ \t]*$/gm;
+const blockPattern = /^<(script|style)\b[^>]*>[\s\S]*<\/\1>\s*$/;
 
-const splitBlocks = (source: string): { readonly markdown: string; readonly blocks: readonly string[] } => {
-  const blocks: string[] = [];
-  const markdown = source.replace(blockPattern, (block) => {
-    blocks.push(block);
-    return "";
+const takeBlocks = (blocks: string[]) =>
+  defineMdastPlugin({
+    name: "vaporpress:blocks",
+    html(node, context) {
+      if (!blockPattern.test(node.value)) return;
+      blocks.push(node.value.trimEnd());
+      context.removeNode(node);
+    },
   });
-  return { markdown, blocks };
-};
 
 export const hastText = (node: HastNode): string => {
   if (node.type === "text") return node.value;
@@ -175,13 +176,13 @@ const pageScript = (block: string | undefined, page: Omit<PageData, "path">, fil
 /** Compiles a Markdown page into a Vue component in Vapor mode, and reads its data. */
 export const compileMarkdown = async (source: string, file: string, options: MarkdownOptions = {}): Promise<CompiledPage> => {
   const transformed = options.transformSource === undefined ? source : await options.transformSource(source, file);
-  const { markdown, blocks } = splitBlocks(transformed);
+  const blocks: string[] = [];
   const headings: Heading[] = [];
   const title: { value: string | undefined } = { value: undefined };
   const imports: string[] = [];
-  const result = await markdownToHtml(markdown, {
+  const result = await markdownToHtml(transformed, {
     features: { gfm: true, frontmatter: true, attributes: true },
-    ...(options.mdastPlugins === undefined ? {} : { mdastPlugins: options.mdastPlugins }),
+    mdastPlugins: [takeBlocks(blocks), ...(options.mdastPlugins ?? [])],
     hastPlugins: [
       collectHeadings(options.slugify ?? githubSlug, new Set(options.headingLevels ?? [2, 3]), headings, title),
       ...(options.hastPlugins ?? []),
