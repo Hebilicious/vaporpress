@@ -147,6 +147,7 @@ jobs:
 ```
 
 - When the repository installs its tools with proto and runs them with Moon, use `moonrepo/setup-toolchain` in place of the two setup actions, and run the Moon task of the check.
+- When the workflow runs the check with Moon, give `fetch-depth: 0` to `actions/checkout`. Moon compares the branch with the base of the pull request, and a shallow checkout has no base: the job fails with `fatal: ambiguous argument '<base>': unknown revision`.
 - `pnpm/action-setup` reads the version of pnpm from `packageManager` in `package.json`.
 - Pin each action the way that the other workflows of the repository pin them, for example to a commit SHA.
 - A failed run is a finding: find what changed in the page. Do not run the job again to get a green result, and do not lower a budget without a new measurement.
