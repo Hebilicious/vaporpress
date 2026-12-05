@@ -8,10 +8,11 @@ import { readmePages } from "../src/readme-pages.ts";
 const site = fileURLToPath(new URL("..", import.meta.url));
 const dist = `${site}dist/`;
 const pages = ["/", ...readmePages.map((page) => page.path)];
-const html = (path: string) => readFileSync(`${dist}${path.slice(1)}index.html`, "utf8");
+const file = (path: string) => `${dist}${path.slice(1)}index.html`;
+const html = (path: string) => readFileSync(file(path), "utf8");
 
 test("the build writes a page for the homepage and for each README file, and the 404 page", () => {
-  for (const path of pages) assert.ok(existsSync(`${dist}${path.slice(1)}index.html`), path);
+  for (const path of pages) assert.ok(existsSync(file(path)), path);
   assert.ok(existsSync(`${dist}404.html`));
 });
 
