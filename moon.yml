@@ -35,4 +35,4 @@ tasks:
   verify:
     description: "Every check: the lint, the type checks, the tests, and the install of the npm packages from their tarballs."
     command: "noop"
-    deps: ["lint", "typecheck", "npm-install", "core:typecheck", "core:test", "acidcat:typecheck", "acidcat:test", "vaporpress:typecheck", "vaporpress:test", "cloudflare:typecheck", "cloudflare:test"]
+    deps: ["lint", "typecheck", "npm-install", "core:typecheck", "core:test", "acidcat:typecheck", "acidcat:test", "vaporpress:typecheck", "vaporpress:test", "cloudflare:typecheck", "cloudflare:test", "docs:typecheck", "docs:test"]

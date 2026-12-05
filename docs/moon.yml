@@ -1,0 +1,56 @@
+language: "typescript"
+layer: "application"
+
+project:
+  title: "@vaporpress/docs"
+  description: "The docs site of vaporpress, built with the npm packages of vaporpress from the README files of the repository, and deployed on Cloudflare Workers."
+
+toolchains:
+  default: ["javascript", "node", "pnpm"]
+
+fileGroups:
+  site: ["src/**/*", "pages/**/*", "public/**/*", "readmes.ts", "vite.config.ts", "package.json", "/README.md", "/packages/*/README.md"]
+
+tasks:
+  fonts:
+    description: "Write the core file and the rest file of each font face, and their rules, into .fonts/."
+    command: "node"
+    args: ["scripts/write-fonts.ts"]
+    inputs: ["scripts/write-fonts.ts", "package.json"]
+    outputs: [".fonts/**/*"]
+
+  dev:
+    description: "Serve the site with the dev server of Vite."
+    command: "vite"
+    deps: ["fonts"]
+    preset: "server"
+
+  build:
+    description: "Build the site into dist/, and the Build Output of cf into .cloudflare/output/v1/."
+    command: "vite"
+    args: ["build"]
+    deps: ["fonts"]
+    inputs: ["@group(site)"]
+    outputs: ["dist/**/*", ".cloudflare/**/*"]
+
+  typecheck:
+    description: "Type-check the configuration, the scripts and the tests of the site."
+    command: "tsc"
+    args: ["-p", "."]
+    inputs: ["**/*.ts", "tsconfig.json"]
+
+  test:
+    description: "Check the built site: a page for each README file, the head of each page, the search index, the site files, and the output of the adapter with cf deploy --prebuilt --dry-run."
+    command: "node"
+    args: ["--test", "test/"]
+    deps: ["build"]
+    inputs: ["test/**/*", "@group(site)"]
+
+  lighthouse:
+    description: "Run Lighthouse on the built site several times, and fail when a median score or a gated audit misses its budget."
+    command: "node"
+    args: ["scripts/lighthouse.ts"]
+    deps: ["build"]
+    inputs: ["scripts/lighthouse.ts", "@group(site)"]
+    options:
+      cache: false

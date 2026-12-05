@@ -1,0 +1,21 @@
+{
+  "name": "@vaporpress/docs",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@vaporpress/cloudflare": "catalog:",
+    "vaporpress": "catalog:",
+    "vite": "catalog:",
+    "vue": "catalog:"
+  },
+  "devDependencies": {
+    "@fontsource/inter": "catalog:",
+    "@types/node": "catalog:",
+    "@types/subset-font": "catalog:",
+    "cf": "catalog:",
+    "lighthouse": "catalog:",
+    "playwright": "catalog:",
+    "subset-font": "catalog:",
+    "typescript": "catalog:"
+  }
+}
