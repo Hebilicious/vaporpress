@@ -3,6 +3,7 @@ projects:
   acidcat: "packages/acidcat"
   cloudflare: "packages/cloudflare"
   core: "packages/core"
+  docs: "docs"
   vaporpress: "packages/vaporpress"
 
 defaultProject: "workspace"
