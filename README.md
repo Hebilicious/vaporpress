@@ -19,6 +19,8 @@ A framework for documentation sites:
 | [`@vaporpress/acidcat`](packages/acidcat/README.md) | The default plugin that gives the pages of a site to agents |
 | [`@vaporpress/cloudflare`](packages/cloudflare/README.md) | The adapter for Cloudflare Workers: the worker routes in a Worker, and the pages as its assets, for `cf deploy --prebuilt`. Its README tells how to deploy |
 
+The documentation is at [vaporpress-docs.hebilicious.workers.dev](https://vaporpress-docs.hebilicious.workers.dev).
+
 The packages are on npm. A site installs `vaporpress`, as [Install](packages/vaporpress/README.md#install) tells.
 
 The agent skill [`vaporpress`](skills/vaporpress/SKILL.md) tells an agent how to build, check and deploy a docs site with the npm packages. Install it with `gh skill install Hebilicious/vaporpress vaporpress`.
