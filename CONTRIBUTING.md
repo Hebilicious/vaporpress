@@ -53,7 +53,7 @@ CI runs `moon run verify` on each pull request and on each push to `main`.
 
 `moon run core:test` runs `packages/core/test/`:
 
-- `markdown.test.ts`: the page data, the heading ids and the table of contents, components and `<script setup>` in Markdown, code that Vue does not compile, the highlighter, `transformSource`, and the lean copy of a component, which empties the slots of a component of `alwaysRenderSlots` and keeps the templates that hydration may not meet.
+- `markdown.test.ts`: the page data, the heading ids and the table of contents, components and `<script setup>` in Markdown, a `<script>` or `<style>` tag in a fenced code block, code that Vue does not compile, the highlighter, `transformSource`, and the lean copy of a component, which empties the slots of a component of `alwaysRenderSlots` and keeps the templates that hydration may not meet.
 - `behaviors.test.ts`: in Chromium, the search shortcuts, a slash in a text field and the focus that comes back when a modal closes, a copy button, and the active heading as the page scrolls.
 - `site-definition.test.ts`: the checks of a site definition and of a component, and that `defineLazyLayout` throws in the setup of a component.
 - `site.test.ts`: builds `test/fixture/` and serves `dist/`. `test/fixture/` is a small site that uses each part of the framework.
@@ -91,7 +91,7 @@ The framework follows the page model of VitePress. Each page is a component of o
 
 ### Markdown to a page
 
-**Chosen: Sätteri writes HTML, and the Vue compiler compiles it as the template of a Vapor component.** `compileMarkdown` (`src/markdown.ts`) takes the `<script>` and `<style>` blocks out of the source, and Sätteri parses the rest. Its hast plugins give each heading an id, collect the table of contents, call the highlighter, and put `v-pre` on code. Raw HTML stays as it is, so a component tag such as `<Callout>` reaches the template, and Markdown inside it between blank lines is Markdown. The result is a single-file component: a `<script>` block with the page data, the `<script setup vapor>` block of the page, `<template>` with the HTML, and the styles. `@vitejs/plugin-vue` compiles it like any other component. So the router, the server renderer and hydration treat a Markdown page and a `.vue` page the same way.
+**Chosen: Sätteri writes HTML, and the Vue compiler compiles it as the template of a Vapor component.** `compileMarkdown` (`src/markdown.ts`) gives the source to Sätteri. Markdown parses a `<script>` or `<style>` block as HTML, and never inside code, so an mdast plugin takes these blocks out of the HTML nodes of the page. The hast plugins give each heading an id, collect the table of contents, call the highlighter, and put `v-pre` on code. Raw HTML stays as it is, so a component tag such as `<Callout>` reaches the template, and Markdown inside it between blank lines is Markdown. The result is a single-file component: a `<script>` block with the page data, the `<script setup vapor>` block of the page, `<template>` with the HTML, and the styles. `@vitejs/plugin-vue` compiles it like any other component. So the router, the server renderer and hydration treat a Markdown page and a `.vue` page the same way.
 
 **Rejected: Sätteri compiles Markdown to JavaScript (`markdownToJs`), with a Vue JSX runtime.** The output is JSX calls. Vapor has no JSX runtime: the calls would make virtual DOM nodes, and the site would ship the virtual DOM renderer for every page. It would also need a second way to put components in Markdown (MDX), next to the one that `.vue` files use.
 

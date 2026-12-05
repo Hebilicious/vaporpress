@@ -150,7 +150,7 @@ pnpm add the-tool
 - `page.file` is the file of the page, relative to the root of the site, for example for an "Edit page" link.
 - The title is `title` of the frontmatter, or the text of the first `h1`.
 - Each heading gets an id: the slug that GitHub writes, or `{#id}` after the text. The headings of the levels in `headingLevels` (2 and 3 by default) are in `page.headings`, for the table of contents.
-- Vue does not compile code: `{{` in a code block or in inline code is text.
+- Vue does not compile code: `{{` in a code block or in inline code is text. A `<script>` or `<style>` tag in a code block is text too, not a block of the page.
 - `{{ expression }}` in the text of a page is a Vue interpolation.
 - A plain `<script>` block can export names, but it cannot have a default export.
 
