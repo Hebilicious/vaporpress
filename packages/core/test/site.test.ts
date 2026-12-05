@@ -81,7 +81,9 @@ describe("the static build", () => {
     assert.match(guide, /<button type="button" class="counter">Count 5<\/button>/);
     assert.match(guide, /<pre class="highlighted" data-language="ts" data-meta="title=&quot;example.ts&quot;">/);
     assert.match(await readDist("guide/long/index.html"), /<h2 id="section-12">Section 12<\/h2>/);
-    assert.match(await readDist("index.html"), /<title>Home \| Fixture<\/title>/);
+    const home = await readDist("index.html");
+    assert.match(home, /<title>Home \| Fixture<\/title>/);
+    assert.match(home, /<meta name="description" content="The homepage of the fixture." data-page-head>/);
     assert.match(await readDist("404.html"), /<h1 id="page-not-found">Page not found<\/h1>/);
     const outside = await readDist("more/outside/index.html");
     assert.match(outside, /<h1 id="a-page-from-another-folder">A page from another folder<\/h1>/);

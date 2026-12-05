@@ -30,20 +30,21 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 const isHeading = (value: unknown): value is Heading =>
   isRecord(value) && typeof value["level"] === "number" && typeof value["slug"] === "string" && typeof value["title"] === "string";
 
-const isPageFields = (value: unknown): value is Omit<PageData, "path"> =>
+type PageFields = Omit<PageData, "path" | "frontmatter" | "headings"> & Partial<Pick<PageData, "frontmatter" | "headings">>;
+
+const isPageFields = (value: unknown): value is PageFields =>
   isRecord(value) &&
   typeof value["title"] === "string" &&
-  (value["description"] === undefined || typeof value["description"] === "string") &&
-  isRecord(value["frontmatter"]) &&
-  Array.isArray(value["headings"]) &&
-  value["headings"].every((heading) => isHeading(heading)) &&
-  (value["file"] === undefined || typeof value["file"] === "string");
+  (!("description" in value) || typeof value["description"] === "string") &&
+  (!("frontmatter" in value) || isRecord(value["frontmatter"])) &&
+  (!("headings" in value) || (Array.isArray(value["headings"]) && value["headings"].every((heading) => isHeading(heading)))) &&
+  (!("file" in value) || typeof value["file"] === "string");
 
 /** The data of the page of a resolved route. A component that is not a Markdown page can give its own with `defineOptions({ __page: { … } })`. */
 export const pageOf = (route: RouteLocationNormalizedLoaded): PageData => {
   const component: unknown = route.matched.at(-1)?.components?.["default"];
   const fields: unknown = isRecord(component) ? component["__page"] : undefined;
-  if (isPageFields(fields)) return { ...fields, path: route.path };
+  if (isPageFields(fields)) return { ...fields, frontmatter: fields.frontmatter ?? {}, headings: fields.headings ?? [], path: route.path };
   return { path: route.path, title: "", frontmatter: {}, headings: [] };
 };
 
