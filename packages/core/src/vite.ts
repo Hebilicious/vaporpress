@@ -198,6 +198,7 @@ export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (opti
         resolve: { dedupe: ["vue", "vue-router"] },
         builder: { sharedConfigBuild: true },
         build: { manifest: true },
+        // Vite names the entry of a server environment `.mjs` when the package.json of the site has no "type": "module".
         environments: {
           client: { build: { manifest: true, rollupOptions: { input: { [clientEntryName]: clientEntry } } } },
           ssr: {
@@ -205,7 +206,7 @@ export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (opti
               outDir: join(siteRoot, "node_modules/.vaporpress/server"),
               emptyOutDir: true,
               copyPublicDir: false,
-              rollupOptions: { input: { server: serverEntry } },
+              rollupOptions: { input: { server: serverEntry }, output: { entryFileNames: "[name].js" } },
             },
           },
           ...(hasRoutes
@@ -218,7 +219,7 @@ export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (opti
                     manifest: false,
                     emptyOutDir: true,
                     copyPublicDir: false,
-                    rollupOptions: { input: { worker: workerEntry }, output: { codeSplitting: false } },
+                    rollupOptions: { input: { worker: workerEntry }, output: { entryFileNames: "[name].js", codeSplitting: false } },
                   },
                 },
               }

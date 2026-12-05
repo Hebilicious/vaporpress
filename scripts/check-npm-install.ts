@@ -49,7 +49,6 @@ const blockYaml = (sections: Record<string, Record<string, string | boolean>>) =
 const files: Record<string, string> = {
   "package.json": JSON.stringify({
     private: true,
-    type: "module",
     dependencies: siteDependencies,
   }),
   "pnpm-workspace.yaml": blockYaml({ overrides: { ...tarballs, ...lockedVersions }, allowBuilds: { esbuild: true, workerd: true } }),
