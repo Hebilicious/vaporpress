@@ -35,10 +35,10 @@ type PageFields = Omit<PageData, "path" | "frontmatter" | "headings"> & Partial<
 const isPageFields = (value: unknown): value is PageFields =>
   isRecord(value) &&
   typeof value["title"] === "string" &&
-  (value["description"] === undefined || typeof value["description"] === "string") &&
-  (value["frontmatter"] === undefined || isRecord(value["frontmatter"])) &&
-  (value["headings"] === undefined || (Array.isArray(value["headings"]) && value["headings"].every((heading) => isHeading(heading)))) &&
-  (value["file"] === undefined || typeof value["file"] === "string");
+  (!("description" in value) || typeof value["description"] === "string") &&
+  (!("frontmatter" in value) || isRecord(value["frontmatter"])) &&
+  (!("headings" in value) || (Array.isArray(value["headings"]) && value["headings"].every((heading) => isHeading(heading)))) &&
+  (!("file" in value) || typeof value["file"] === "string");
 
 /** The data of the page of a resolved route. A component that is not a Markdown page can give its own with `defineOptions({ __page: { … } })`. */
 export const pageOf = (route: RouteLocationNormalizedLoaded): PageData => {
