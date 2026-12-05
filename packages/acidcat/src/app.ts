@@ -1,5 +1,5 @@
 import { capabilitiesFor, defineApp, fail, ok } from "@acid-cat/core-ts";
-import type { AnyCapability, App } from "@acid-cat/core-ts";
+import type { AnyCapability, App, Skills } from "@acid-cat/core-ts";
 import { z } from "zod";
 
 export { fail, ok };
@@ -107,10 +107,19 @@ const pagesSearch = defineCapability({
   run: ({ query, limit }, { context }) => ok({ results: search(context.content.pages, query, limit ?? 5) }),
 });
 
-export const siteApp = (content: SiteContent, capabilities: readonly AgentCapability[]): App<AgentContext> =>
-  defineApp<AgentContext>({
+export const siteApp = (content: SiteContent, capabilities: readonly AgentCapability[], skills: Skills = {}): App<AgentContext> => {
+  const names = Object.keys(skills);
+  return defineApp<AgentContext>({
     title: content.title,
     description: content.description,
-    targets: { [agentTarget]: { surfaces: ["http", "mcp", "webmcp"], description: "Agents that read the site: MCP clients, HTTP clients and WebMCP hosts in a browser." } },
+    targets: {
+      [agentTarget]: {
+        surfaces: ["http", "mcp", "webmcp"],
+        description: "Agents that read the site: MCP clients, HTTP clients and WebMCP hosts in a browser.",
+        ...(names.length === 0 ? {} : { options: { mcp: { skills: names } } }),
+      },
+    },
     capabilities: [pagesList, pageRead, pagesSearch, ...capabilities],
+    skills,
   });
+};

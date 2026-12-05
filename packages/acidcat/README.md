@@ -75,11 +75,33 @@ export default defineConfig({ plugins: vaporpress({ app: "src/app.ts", plugins: 
 
 The plugin of the site has the name `acidcat`, so it replaces the default plugin. Add `zod` to the dependencies of the site. The capabilities run in the worker for MCP and HTTP, and in the browser for WebMCP. A schema must give its own JSON Schema, as the schemas of Zod 4.2 and later do (Standard JSON Schema).
 
+## The MCP server
+
+The options `skills`, `name` and `version` of `acidcat` set the MCP server:
+
+```ts
+// vite.config.ts
+import { acidcat, readSkill, vaporpress } from "vaporpress/vite";
+
+const tea = await readSkill(new URL("./skills/tea/", import.meta.url));
+
+export default defineConfig({ plugins: vaporpress({ app: "src/app.ts", plugins: [acidcat({ skills: { tea }, name: "tea-docs", version: "2.0.0" })] }) });
+```
+
+| Option | Value | Default |
+| --- | --- | --- |
+| `skills` | The skills that the MCP server serves: the files of each skill, by the name of the skill. This is the `skills` member of an AcidCat app (`Skills` of `@acid-cat/core-ts`). `readSkill(directory)` reads the files of a directory. Each skill has a `SKILL.md` file whose frontmatter gives its `name` and its `description` | No skill |
+| `name` | The name of the MCP server. The Server Card makes its name from the host of the site and this name | The title of the site: the title of the homepage |
+| `version` | The version of the MCP server and of its Server Card. It must be one version, not a range | The `version` in the `package.json` at the root of the site, or else the version of `@vaporpress/acidcat` |
+
+The MCP server serves the skills with the MCP skills extension: `skills/list`, `skills/get`, `resources/list` and `resources/read`, in the MCP revision `2026-07-28`. The build puts the files of the skills into the worker. The worker fails to start when a skill has no `SKILL.md`, or when the `name` in its frontmatter is not the name of the skill.
+
 ## API
 
 | Import | Export | Use |
 | --- | --- | --- |
-| `@vaporpress/acidcat` (`vaporpress/vite`) | `acidcat(options)` | The plugin. `options.capabilities` is the module of the capabilities of the site, relative to the root of the site |
+| `@vaporpress/acidcat` (`vaporpress/vite`) | `acidcat(options)` | The plugin. `options.capabilities` is the module of the capabilities of the site, relative to the root of the site. `options.skills`, `options.name` and `options.version` set the MCP server: see [The MCP server](#the-mcp-server) |
+| | `readSkill(directory)` | The files of the skill in a directory, for `options.skills`, from `@acid-cat/core-ts/node` |
 | `@vaporpress/acidcat/capabilities` (`vaporpress/acidcat`) | `defineCapability(capability)` | A capability whose `run` gets `{ content }`: the title, the description and the pages of the site |
 | | `defineCapabilities(list)` | The default export of the module of the capabilities |
 | | `agentTarget` | The target of the app, for `audience` |

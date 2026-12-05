@@ -1,22 +1,45 @@
-import { isAbsolute, resolve } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { Skills } from "@acid-cat/core-ts";
 import { definePlugin } from "@vaporpress/core/vite";
 import type { VaporpressPlugin } from "@vaporpress/core/vite";
 import { contentPath } from "./app.ts";
 import type { SiteContent } from "./app.ts";
 import { siteContent } from "./files.ts";
+import { z } from "zod";
+
+export { readSkill } from "@acid-cat/core-ts/node";
 
 export interface AcidCatOptions {
   /** A module whose default export is the list of the capabilities of the site, from `defineCapabilities`. The path is relative to the root of the site. */
   readonly capabilities?: string;
+  /** The skills that the MCP server serves: the files of each skill, by the name of the skill. `readSkill` reads the files of a directory. */
+  readonly skills?: Skills;
+  /** The name of the MCP server. The default is the title of the site. */
+  readonly name?: string;
+  /** The version of the MCP server. The default is the version in the `package.json` of the site, or else the version of `@vaporpress/acidcat`. */
+  readonly version?: string;
 }
 
 const capabilitiesModule = "virtual:vaporpress-acidcat/capabilities";
 const resolvedCapabilitiesModule = `\0${capabilitiesModule}`;
 const contentModule = "virtual:vaporpress-acidcat/content";
 const resolvedContentModule = `\0${contentModule}`;
+const mcpModule = "virtual:vaporpress-acidcat/mcp";
+const resolvedMcpModule = `\0${mcpModule}`;
 // The npm package runs this module from dist/, and Vite compiles the modules from the sources in src/.
 const source = (file: string): string => fileURLToPath(new URL(`../src/${file}`, import.meta.url));
+
+const packageVersion = (file: string): string | undefined =>
+  existsSync(file) ? z.object({ version: z.string().optional() }).parse(JSON.parse(readFileSync(file, "utf8"))).version : undefined;
+
+const fileSource = (data: Uint8Array | string): string => (typeof data === "string" ? JSON.stringify(data) : `Uint8Array.fromBase64(${JSON.stringify(Buffer.from(data).toString("base64"))})`);
+
+const skillsSource = (skills: Skills): string =>
+  `{${Object.entries(skills)
+    .map(([name, files]) => `${JSON.stringify(name)}: {${Object.entries(files).map(([path, data]) => `${JSON.stringify(path)}: ${fileSource(data)}`).join(", ")}}`)
+    .join(", ")}}`;
 
 /** Serves the pages of the site to agents over WebMCP, MCP and HTTP. */
 export const acidcat = (options: AcidCatOptions = {}): VaporpressPlugin => {
@@ -38,12 +61,17 @@ export const acidcat = (options: AcidCatOptions = {}): VaporpressPlugin => {
       },
       resolveId(id) {
         if (id === contentModule) return resolvedContentModule;
+        if (id === mcpModule) return resolvedMcpModule;
         return id === capabilitiesModule ? resolvedCapabilitiesModule : undefined;
       },
       load(id) {
         if (id === resolvedContentModule) {
           if (content === undefined) throw new Error(`${contentModule} is available only to the worker routes, after the files of the plugins.`);
           return `export default ${JSON.stringify(content)};`;
+        }
+        if (id === resolvedMcpModule) {
+          const version = options.version ?? packageVersion(join(root, "package.json")) ?? packageVersion(fileURLToPath(new URL("../package.json", import.meta.url)));
+          return `export default { name: ${JSON.stringify(options.name ?? null)}, version: ${JSON.stringify(version)}, skills: ${skillsSource(options.skills ?? {})} };`;
         }
         if (id !== resolvedCapabilitiesModule) return undefined;
         if (options.capabilities === undefined) return "export default [];";
