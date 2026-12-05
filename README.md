@@ -21,6 +21,8 @@ A framework for documentation sites:
 
 The packages are on npm. A site installs `vaporpress`, as [Install](packages/vaporpress/README.md#install) tells.
 
+The agent skill [`vaporpress`](skills/vaporpress/SKILL.md) tells an agent how to build, check and deploy a docs site with the npm packages. Install it with `gh skill install Hebilicious/vaporpress vaporpress`.
+
 [`CONTRIBUTING.md`](CONTRIBUTING.md) tells how to contribute.
 
 ## License
