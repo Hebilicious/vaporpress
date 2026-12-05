@@ -3,7 +3,7 @@ import Counter from "../src/Counter.vue";
 import { data } from "../src/numbers.data.ts";
 import diagram from "./guide/diagram.png?image";
 
-defineOptions({ __page: { title: "Home", description: "The homepage of the fixture.", frontmatter: {}, headings: [] } });
+defineOptions({ __page: { title: "Home", description: "The homepage of the fixture." } });
 </script>
 
 <template>
