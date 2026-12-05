@@ -34,17 +34,7 @@ This skill gives the order of the work, the decisions and the traps. The README 
 1. Read the version: `npm view vaporpress version`. The examples below use `0.1.0`.
 2. Read [Install](https://github.com/Hebilicious/vaporpress/blob/vaporpress@0.1.0/packages/vaporpress/README.md#install) in the README of `vaporpress` at that tag. It names the exact version of Vue, the range of Vite, the version of Node.js and the patches of Vue. For `0.1.0`: Vue `3.6.0-rc.17`, Vite 8.3.8 or a later Vite 8, Node.js 26 or later, and two patches.
 3. Use Node.js 26 or later, and pnpm. Pin them the way that the repository pins its tools (`.prototools`, `.nvmrc`, `packageManager`, or `engines`).
-4. Install the packages in the folder of the site:
-
-   ```sh
-   pnpm add vaporpress @vaporpress/cloudflare vue@3.6.0-rc.17 vite
-   pnpm add -D typescript cf@$(npm view @vaporpress/cloudflare@0.1.0 dependencies.cf)
-   ```
-
-   - `pnpm add vue` with no version installs Vue 3.5, which has no Vapor mode.
-   - `@vaporpress/cloudflare` depends on `cf`, but pnpm links only the commands of the direct dependencies into `node_modules/.bin`. Without `cf` in the site, `pnpm exec cf` runs a global `cf` of another version, or nothing. Add the version of `cf` that the adapter depends on.
-   - When the repository keeps its versions in a pnpm catalog, put the versions there and `catalog:` in `package.json`.
-5. Copy the patches of Vue into `patches/` of the site, from the tag of the installed version:
+4. Copy the patches of Vue into `patches/` of the site, from the tag of the installed version:
 
    ```sh
    mkdir -p patches
@@ -53,7 +43,7 @@ This skill gives the order of the work, the decisions and the traps. The README 
    done
    ```
 
-6. Add the patches and the build scripts to `pnpm-workspace.yaml` of the workspace root, then run `pnpm install`:
+5. Add the patches and the build scripts to `pnpm-workspace.yaml` of the workspace root before the first `pnpm add`. Without `allowBuilds`, `pnpm add` fails with `ERR_PNPM_IGNORED_BUILDS` for `esbuild` and `workerd`. A site that is not in a pnpm workspace gets its own `pnpm-workspace.yaml`, in its folder:
 
    ```yaml
    allowBuilds:
@@ -64,7 +54,20 @@ This skill gives the order of the work, the decisions and the traps. The README 
      "@vue/server-renderer@3.6.0-rc.17": patches/@vue__server-renderer@3.6.0-rc.17.patch
    ```
 
-   The paths are relative to the workspace root. `ls node_modules/.pnpm | grep patch_hash` shows the two patched packages. pnpm may add a new release of a package to `minimumReleaseAgeExclude` by itself. Keep these entries.
+   The paths are relative to the workspace root. pnpm may add a new release of a package to `minimumReleaseAgeExclude` by itself. Keep these entries.
+
+6. Install the packages in the folder of the site:
+
+   ```sh
+   pnpm add vaporpress @vaporpress/cloudflare vue@3.6.0-rc.17 vite
+   pnpm add -D typescript cf@$(npm view @vaporpress/cloudflare@0.1.0 dependencies.cf)
+   ```
+
+   - `pnpm add vue` with no version installs Vue 3.5, which has no Vapor mode.
+   - `@vaporpress/cloudflare` depends on `cf`, but pnpm links only the commands of the direct dependencies into `node_modules/.bin`. Without `cf` in the site, `pnpm exec cf` runs a global `cf` of another version, or nothing. Add the version of `cf` that the adapter depends on.
+   - When the repository keeps its versions in a pnpm catalog, put the versions there and `catalog:` in `package.json`.
+
+   `ls node_modules/.pnpm | grep patch_hash` shows the two patched packages.
 
 ## 2. The files of the site
 
