@@ -117,20 +117,7 @@ Add `dist/` and `.cloudflare/` to `.gitignore`. The build keeps its caches of im
 
 - Each `.md` and `.vue` file in `pages/` is a route. The URL of a page ends with a slash: `pages/guide/setup.md` is `/guide/setup/`. [Conventions](https://github.com/Hebilicious/vaporpress/blob/vaporpress@0.1.0/packages/vaporpress/README.md#conventions) gives each rule.
 - Give each Markdown page `title` and `description` in its frontmatter. `head(page)` of `defineSite` writes `description` into the head, as the example of Use shows.
-- In `0.1.0`, the title and the description that a `.vue` page gives with `defineOptions({ __page: { title, description } })` do not get to `head(page)` or to the check of `site-files`, so the build fails with `strict: true`. Write each page, also the homepage, as a Markdown page with frontmatter. A homepage that is a component of the site is a Markdown page that renders it:
-
-  ```md
-  ---
-  title: My site
-  description: The documentation of my tool.
-  ---
-
-  <script setup>
-  import Home from "../src/Home.vue";
-  </script>
-
-  <Home />
-  ```
+- A `.vue` page, such as the homepage, gives its data with `defineOptions`. Give the four fields: `defineOptions({ __page: { title, description, frontmatter: {}, headings: [] } })`. In `0.1.0`, a `__page` with no `frontmatter` or no `headings` gives no data at all: the page has no title and no description, and `siteFiles({ strict: true })` fails.
 - Write `pages/404.md`. The build writes it to `404.html`, and the adapter serves it with the status 404.
 - Write plain links: `<a href="/guide/">` and Markdown links change the page with no new document.
 - A component in Markdown is an HTML tag, with a blank line around the Markdown inside it. [Markdown pages](https://github.com/Hebilicious/vaporpress/blob/vaporpress@0.1.0/packages/vaporpress/README.md#markdown-pages) tells the rules.
