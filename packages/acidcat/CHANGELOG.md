@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/Hebilicious/vaporpress/compare/@vaporpress/acidcat@0.1.0...@vaporpress/acidcat@0.2.0) (2026-12-05)
+
+
+### Miscellaneous Chores
+
+* **@vaporpress/acidcat:** Synchronize npm versions
+
 ## 0.1.0 (2026-12-03)
 
 

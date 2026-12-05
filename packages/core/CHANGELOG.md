@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.0](https://github.com/Hebilicious/vaporpress/compare/@vaporpress/core@0.1.0...@vaporpress/core@0.2.0) (2026-12-05)
+
+
+### Bug Fixes
+
+* **core:** build a site whose package.json has no "type": "module" ([#19](https://github.com/Hebilicious/vaporpress/issues/19)) ([01e0be9](https://github.com/Hebilicious/vaporpress/commit/01e0be9959d264eac3096ea40a4373e17b1a23ab))
+* **core:** give a .vue page with a partial __page its title and description ([#17](https://github.com/Hebilicious/vaporpress/issues/17)) ([78081fb](https://github.com/Hebilicious/vaporpress/commit/78081fbf5c6e9e92e8e1c1c20afb5bc3c15bda9b))
+* **core:** keep a &lt;script&gt; or &lt;style&gt; tag in a fenced code block of a Markdown page as code ([#18](https://github.com/Hebilicious/vaporpress/issues/18)) ([a158d57](https://github.com/Hebilicious/vaporpress/commit/a158d5708f2544b72fb303b522b0a8406a1868aa))
+
 ## 0.1.0 (2026-12-03)
 
 
