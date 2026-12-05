@@ -61,6 +61,8 @@ Each tarball has its README: `node_modules/vaporpress/README.md`, `node_modules/
 
    `ls node_modules/.pnpm | grep patch_hash` shows the two patched packages.
 
+7. Make the package of the site an ES module: `pnpm pkg set type=module`. Without `"type": "module"`, `vite build` fails with `ERR_MODULE_NOT_FOUND` for `node_modules/.vaporpress/server/server.js`.
+
 ## 2. The files of the site
 
 Write `src/app.ts` and `src/Layout.vue` as [Use](https://github.com/Hebilicious/vaporpress/blob/vaporpress@0.1.0/packages/vaporpress/README.md#use) in the README of `vaporpress` shows. Put `data-search` on the `<main>` of the layout (see [Search](#4-search)). Then write this configuration, which puts together the options of the steps below:
