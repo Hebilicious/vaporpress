@@ -27,11 +27,11 @@ test("the first heading is the title when the frontmatter has none", async () =>
 });
 
 test("a page keeps its components, its script setup in Vapor mode and its styles", async () => {
-  const source = ['<script setup>', 'import Note from "./Note.vue";', "</script>", "", "<Note kind=\"tip\">", "", "Inside **Markdown**.", "", "</Note>", "", "<style scoped>", "p { color: red; }", "</style>"].join("\n");
+  const source = ['<script setup>', 'import Note from "./Note.vue";', "</script>", "", "<Note kind=\"tip\">", "", "Inside **Markdown**.", "", "</Note>", "<style scoped>", "p { color: red; }", "</style>"].join("\n");
   const { sfc } = await compileMarkdown(source, "page.md");
   assert.match(sfc, /<script vapor setup>\nimport Note from "\.\/Note\.vue";\n<\/script>/);
   assert.match(sfc, /<Note kind="tip">\s*<p>Inside <strong>Markdown<\/strong>\.<\/p>\s*<\/Note>/);
-  assert.match(sfc, /<style scoped>\np \{ color: red; \}\n<\/style>/);
+  assert.match(sfc, /<\/template>\n<style scoped>\np \{ color: red; \}\n<\/style>/);
 });
 
 test("a script or a style tag in a fenced code block stays code", async () => {

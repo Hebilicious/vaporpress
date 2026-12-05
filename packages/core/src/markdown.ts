@@ -42,15 +42,19 @@ export const githubSlug = (text: string): string =>
     .replace(/[^\p{L}\p{M}\p{N}\p{Pc} -]/gu, "")
     .replace(/ /g, "-");
 
-const blockPattern = /^<(script|style)\b[^>]*>[\s\S]*<\/\1>\s*$/;
+const blockPattern = /^<(script|style)\b([^>]*)>[\s\S]*?^<\/\1>[ \t]*$/gm;
 
 const takeBlocks = (blocks: string[]) =>
   defineMdastPlugin({
     name: "vaporpress:blocks",
     html(node, context) {
-      if (!blockPattern.test(node.value)) return;
-      blocks.push(node.value.trimEnd());
-      context.removeNode(node);
+      const rest = node.value.replace(blockPattern, (block) => {
+        blocks.push(block);
+        return "";
+      });
+      if (rest === node.value) return;
+      if (rest.trim() === "") context.removeNode(node);
+      else context.replaceNode(node, { type: "html", value: rest });
     },
   });
 
