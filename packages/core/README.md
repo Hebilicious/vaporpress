@@ -77,6 +77,16 @@ A handler that returns `undefined` gives the request to the next route that matc
 
 - It converts [the content of the page](#the-content-of-a-page), with the fallback: the element with `data-search`, or `<main>`, or `<body>`.
 - It removes `svg`, `canvas`, `button`, `link` and `meta` elements, and each element with `aria-hidden="true"`.
+- It writes tabs as a sequence of panels. It removes each element with `role="tablist"` or `role="tab"`. Each element with `role="tabpanel"` starts with the label of its tab in bold, such as `**npm**`. The tab of a panel is the element with `role="tab"` whose `id` is in the `aria-labelledby` of the panel, or else whose `aria-controls` names the `id` of the panel. A hidden panel is in the Markdown too.
+- It writes the title of a code frame before its code block, as inline code, such as `` `install.sh` ``. A code frame is a `figure` element with a `pre` child, and its title is the text of its `figcaption` child. A highlighter that gives a code block a title writes this markup:
+
+  ```html
+  <figure>
+    <figcaption>install.sh</figcaption>
+    <pre><code>npm install vaporpress</code></pre>
+  </figure>
+  ```
+
 - The Markdown starts with the first `h1` of the page, or with the title of the page. The description of the page follows as a quote.
 - It converts each page once. Each plugin that asks for the same page gets the same string.
 

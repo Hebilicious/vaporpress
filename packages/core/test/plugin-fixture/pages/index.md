@@ -7,3 +7,20 @@ image: /home-card.png
 # Home
 
 [Other](/other/)
+
+<div class="tabs">
+  <div role="tablist">
+    <button role="tab" id="tab-npm" aria-controls="panel-npm" aria-selected="true">npm</button>
+    <button role="tab" id="tab-pnpm" aria-controls="panel-pnpm" aria-selected="false">pnpm</button>
+  </div>
+  <div role="tabpanel" id="panel-npm" aria-labelledby="tab-npm">
+    <figure class="frame">
+      <figcaption><span>install.sh</span></figcaption>
+      <pre><code>npm install vaporpress</code></pre>
+      <button type="button">Copy</button>
+    </figure>
+  </div>
+  <div role="tabpanel" id="panel-pnpm" hidden>
+    <p>Run pnpm.</p>
+  </div>
+</div>

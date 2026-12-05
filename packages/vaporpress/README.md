@@ -197,7 +197,7 @@ The files go to `node_modules/.vaporpress/images/`, under a name from the conten
 | Option | Use |
 | --- | --- |
 | `transformSource(source, file)` | Changes the source before it is parsed, for example to expand a component into Markdown at build time |
-| `highlight(code, language, meta)` | Returns the HTML of a code block, for example from Shiki. `meta` is the text after the language, such as `title="a.ts"` |
+| `highlight(code, language, meta)` | Returns the HTML of a code block, for example from Shiki. `meta` is the text after the language, such as `title="a.ts"`. [The Markdown of a page](../core/README.md#the-markdown-of-a-page) tells the markup that keeps the title in the Markdown |
 | `slugify(text)` | The id of a heading from its text |
 | `headingLevels` | The levels of the headings in `page.headings` |
 | `mdastPlugins`, `hastPlugins` | [Sätteri plugins](https://satteri.bruits.org/docs/plugins/), on the Markdown tree and on the HTML tree |

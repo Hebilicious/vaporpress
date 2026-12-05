@@ -124,8 +124,12 @@ describe("the site-files plugin", () => {
     }
   });
 
-  test("writes llms.txt, llms-full.txt and the Markdown of each page", async () => {
+  test("writes llms.txt, llms-full.txt and the Markdown of each page, with the label of each tab panel and the title of each code frame before its content", async () => {
     assert.equal(await readDist("production", "other/index.md"), "# Other\n\nText of the other page.\n");
+    assert.equal(
+      await readDist("production", "index.md"),
+      "# Home\n\n> The home of the plugin fixture.\n\n[Other](/other/)\n\n**npm**\n\n`install.sh`\n\n```\nnpm install vaporpress\n```\n\n**pnpm**\n\nRun pnpm.\n",
+    );
     assert.match(await readDist("production", "llms.txt"), /^# Home\n\n> The home of the plugin fixture\.\n\n## Pages\n\n- \[Home\]\(\/index\.md\): The home of the plugin fixture\.\n- \[Other\]\(\/other\/index\.md\)\n/);
     assert.match(await readDist("production", "llms-full.txt"), /# Home[\s\S]*---\n\n# Other/);
   });
