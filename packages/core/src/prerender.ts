@@ -145,8 +145,9 @@ export const prerender = async (input: PrerenderInput): Promise<readonly Rendere
     if (file !== undefined && manifest[file] !== undefined && path !== "/404") pageChunks[pageUrl(path)] = chunksOf([file, ...preloadKeys(page)]).map((chunk) => `${base}${chunk}`);
   }
   const pageChunksJson = `<script type="application/json" id="${pageChunksId}">${JSON.stringify(pageChunks).replaceAll("<", "\\u003c")}</script>`;
-  const written: { readonly path: string; readonly html: string }[] = [];
-  for (const { path, html, head, page } of rendered) {
+  const written: RenderedRoute[] = [];
+  for (const route of rendered) {
+    const { path, html, head, page } = route;
     const scripts = new Set<string>();
     const styles = new Set<string>(sharedStyles);
     collect(manifest, entryKey, scripts, styles);
@@ -172,13 +173,14 @@ export const prerender = async (input: PrerenderInput): Promise<readonly Rendere
       `<script type="module" src="${base}${entryFile ?? ""}"></script>`,
       `</head><body><div id="app">${html}</div>${pageChunksJson}</body></html>`,
     ].join("");
-    written.push({ path, html: input.options.transformHtml === undefined ? document : await input.options.transformHtml(document, page, build) });
+    written.push({ ...route, html: input.options.transformHtml === undefined ? document : await input.options.transformHtml(document, page, build) });
   }
-  const meta = input.search ? searchMeta(await writeSearchIndex(input.outDir, input.assetsDir, searchIndexJson(written.map((page) => ({ url: pageUrl(page.path), html: page.html }))))) : "";
+  const pages = written.map(renderedPage);
+  const meta = input.search ? searchMeta(await writeSearchIndex(input.outDir, input.assetsDir, searchIndexJson(pages))) : "";
   for (const page of written) {
     const output = outputFile(input.outDir, page.path);
     await mkdir(dirname(output), { recursive: true });
     await writeFile(output, meta === "" ? page.html : page.html.replace("</head>", `${meta}</head>`));
   }
-  return rendered.map(renderedPage);
+  return pages;
 };

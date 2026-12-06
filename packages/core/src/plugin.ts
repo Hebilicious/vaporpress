@@ -6,7 +6,7 @@ export interface RenderedPage {
   /** The URL of the page, such as `/guide/`. */
   readonly url: string;
   readonly page: PageData;
-  /** The HTML that the layout renders for the page, without the head. */
+  /** The HTML of the page. In the build, it is the document after `transformHtml` of the site. In dev, it is the HTML that the layout renders, without the head. */
   readonly html: string;
   /** The title and the elements of the head that change with the page, as HTML. */
   readonly head: string;
@@ -66,7 +66,7 @@ export interface VaporpressPlugin {
   readonly routes?: readonly WorkerRoute[];
   /** The files that the build writes next to the pages, and that the dev server serves. */
   readonly files?: (context: PluginFilesContext) => readonly PluginFile[] | Promise<readonly PluginFile[]>;
-  /** A Markdown section that `llms.txt` of the site adds after the list of the pages, such as `## For agents` with links. */
+  /** A Markdown section that `llms.txt` of the site adds after the lists of the pages, such as `## For agents` with links. */
   readonly llms?: string;
   readonly vite?: PluginOption;
 }

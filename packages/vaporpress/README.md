@@ -326,20 +326,31 @@ The build writes these files into the folder of the build. The dev server serves
 | `/robots.txt` | `User-agent: *`, `Allow: /`, the `Content-Signal` line, and `Sitemap:` with the URL of `/sitemap-index.xml` | Only for the `Sitemap:` line |
 | `/og/<path>.png` | The social card of each page whose `og:image` or `twitter:image` element points to it, a PNG file of 1200 by 630 pixels: `/og/index.png` for `/`, `/og/guide/setup.png` for `/guide/setup/` | Yes |
 | `<path>/index.md` | The Markdown of each page, such as `/guide/index.md`. [The Markdown of a page](../core/README.md#the-markdown-of-a-page) tells how the plugin makes it | No |
-| `/llms.txt` | The title and the description of the homepage, a link to the Markdown of each page, and the `llms` section of each plugin, such as the links of [`acidcat`](#agents) to its MCP server and its HTTP API | No |
+| `/llms.txt` | The file of [llmstxt.org](https://llmstxt.org). See [`llms.txt`](#llmstxt) | No |
 | `/llms-full.txt` | The Markdown of every page, in one file | No |
 
 A file in the public folder of Vite (`public/`) replaces the file that the plugin writes: `public/robots.txt`, `public/llms.txt`, and `public/sitemap*.xml` for the two sitemap files.
 
+### `llms.txt`
+
+`llms.txt` has these parts, in this order:
+
+1. The summary of the site: the Markdown of the homepage up to its first heading after the title. It starts with the title of the homepage as an `h1` and its description as a quote. Write the introduction of the site before the first `##` heading of the homepage.
+2. One list for each section of the site, in the order of the pages. A section holds the pages whose URL starts with the same first segment, such as `/guide/` and `/guide/setup/`. Its heading is the title of its index page, such as the page `/guide/`, or else the segment. The index page comes first. The homepage is in no list. Each item links to the Markdown of the page, with its description.
+3. The `llms` section of each plugin, in the order of the plugins, such as the links of [`acidcat`](#agents) to its MCP server and its HTTP API. To add a section of the site, give a plugin with only `name` and `llms` to `plugins`: `definePlugin({ name: "llms-links", llms: "## Links\n\n- [Repository](https://github.com/me/docs)" })`.
+4. `## Optional`, with the link to `llms-full.txt`.
+
+With `site`, each link that starts with `/` is absolute, such as `https://docs.example.com/guide/index.md`, also in the sections of the plugins.
+
 ### The head of each page
 
-With `site`, the plugin adds these elements to the head of each page, except the 404 page. The browser updates them after each page change, as the other elements of `head(page)`:
+With `site`, the plugin adds these elements to the head of each page. The browser updates them after each page change, as the other elements of `head(page)`:
 
 | Element | Value |
 | --- | --- |
-| `<link rel="canonical">`, `og:url` | The absolute URL of the page |
+| `<link rel="canonical">`, `og:url` | The absolute URL of the page. For the 404 page, it is `/404`, the URL of the page itself, and not the URL that has no page |
 | `og:title`, `og:description` | The title and the description of the page. A page with no description has no `og:description` |
-| `og:image`, `twitter:image` | The absolute URL of the image of the page: `image` in its frontmatter, the image of the `image` module, or its social card. A page with no image has none of the image elements |
+| `og:image`, `twitter:image` | The absolute URL of the image of the page: `image` in its frontmatter, the image of the `image` module, or its social card. The 404 page has no social card. A page with no image has none of the image elements |
 | `og:image:alt`, `twitter:image:alt` | The alt text of the image of the `image` module |
 | `og:type` | `website` |
 | `twitter:card` | `summary_large_image`, for a page with an image |
@@ -533,7 +544,7 @@ On the first page of a visit, the script of the page does not hold the static HT
 | `markdown` | — | See [Markdown pages](#markdown-pages) |
 | `lang`, `headHtml` | `"en"`, none | The language of each page, and the HTML that the head of every page has |
 | `search` | `false` | Writes the search index of the built pages. See [Search](#search) |
-| `transformHtml(html, page, { files })` | none | Changes the HTML file of each page before the build writes it. `files` lists the path of each file of the client build, for example to preload a font |
+| `transformHtml(html, page, { files })` | none | Changes the HTML file of each page before the build writes it. The search index and the plugins, such as the Markdown of each page, read the HTML that it returns. `files` lists the path of each file of the client build, for example to preload a font |
 | `preload(page)` | none | The modules, relative to `root`, that a page needs at once but that the site loads with a dynamic import, such as a [lazy layout](#lazy-layouts). The HTML of the page preloads their chunks, and a link to the page fetches them ahead with the chunk of the page. The build fails when a module has no chunk of its own |
 | `images` | `{}` | The widths and the quality of the image service, or `false` to keep each image as it is. See [Images](#images) |
 | `afterBuild(outDir)` | none | Runs after the build has written every page, for example to write more files |

@@ -12,6 +12,7 @@ const fixturePlugin = definePlugin({
     { path: "/api/hello/:name", module: fileURLToPath(new URL("src/hello.ts", import.meta.url)) },
     { path: "/api/text/:page", module: fileURLToPath(new URL("src/text.ts", import.meta.url)) },
   ],
+  llms: "## Fixture\n\n- [Hello](/api/hello/ada): a route of the fixture.",
   files: ({ pages }) => {
     texts = Object.fromEntries(pages.map((page) => [page.url, page.text]));
     return [{ path: "/pages.txt", content: pages.map((page) => `${page.url} ${page.page.title}`).join("\n") }];
@@ -42,6 +43,7 @@ const sitePlugins = {
 
 const extraPage = (path: string, file = "extra/same-card.md") => ({ path, file: fileURLToPath(new URL(file, import.meta.url)) });
 const extraPages: Partial<Record<string, ReturnType<typeof extraPage>[]>> = {
+  production: [extraPage("/guide", "extra/guide.md"), extraPage("/guide/callout", "extra/callout.md"), extraPage("/404", "extra/not-found.md")],
   custom: [...Array.from({ length: 8 }, (_, index) => extraPage(`/same-card-${index}`)), extraPage("/section-old-card", "extra/old-card.md")],
   images: [extraPage("/section-page"), extraPage("/old-card", "extra/old-card.md")],
 };
@@ -55,6 +57,7 @@ export default defineConfig(({ mode }) => ({
     app: "src/app.ts",
     ...(mode === "strict" ? {} : { site }),
     extraPages: () => extraPages[mode] ?? [],
+    transformHtml: (html, page) => (page.path.startsWith("/guide/callout") ? html.replace("</main>", "<p>Written by transformHtml.</p></main>") : html),
     plugins: mode === "custom" || mode === "strict" || mode === "images" || mode === "off" ? sitePlugins[mode] : [siteFiles({ contentSignal: { search: true, "ai-train": false } })],
     disablePlugins: mode === "off" ? ["fixture-off", "site-files"] : ["fixture-off"],
   }),

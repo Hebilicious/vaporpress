@@ -108,11 +108,30 @@ const robotsText = (site: string | undefined, contentSignal: SiteFilesOptions["c
   ].join("\n");
 };
 
-const llmsText = (pages: readonly RenderedPage[], sections: readonly string[]): string => {
-  const home = pages.find((page) => page.url === "/")?.page;
-  const lead = [`# ${home?.title ?? ""}`, ...(home?.description === undefined || home.description === "" ? [] : [`> ${home.description}`])];
-  const links = pages.map(({ url, page }) => `- [${page.title}](${url}index.md)${page.description === undefined || page.description === "" ? "" : `: ${page.description}`}`);
-  return `${[...lead, `## Pages\n\n${links.join("\n")}`, ...sections, "## Full text\n\n- [Full text](/llms-full.txt): every page of this site as Markdown, in one file."].join("\n\n")}\n`;
+const homeSummary = (home: RenderedPage | undefined): string => {
+  if (home === undefined) return "# ";
+  const [title = "", ...blocks] = pageMarkdown(home).trim().split("\n\n");
+  const headingAt = blocks.findIndex((block) => block.startsWith("#"));
+  return [title, ...blocks.slice(0, headingAt === -1 ? blocks.length : headingAt)].join("\n\n");
+};
+
+const sectionOf = (url: string): string => /^\/[^/]+\//.exec(url)?.[0] ?? url;
+
+const llmsText = (site: string | undefined, pages: readonly RenderedPage[], extra: readonly string[]): string => {
+  const absolute = (markdown: string): string => (site === undefined ? markdown : markdown.replaceAll(/\]\((\/[^)\s]*)\)/g, (_, path: string) => `](${new URL(path, site).href})`));
+  const sections = Map.groupBy(
+    pages.filter((page) => page.url !== "/"),
+    (page) => sectionOf(page.url),
+  );
+  const lists = [...sections].map(([prefix, members]) => {
+    const title = pages.find((page) => page.url === prefix)?.page.title ?? prefix.slice(1, -1);
+    const links = members
+      .toSorted((a, b) => Number(b.url === prefix) - Number(a.url === prefix))
+      .map(({ url, page }) => `- [${page.title}](${url}index.md)${page.description === undefined || page.description === "" ? "" : `: ${page.description}`}`);
+    return `## ${title}\n\n${links.join("\n")}`;
+  });
+  const optional = "## Optional\n\n- [Full text](/llms-full.txt): every page of this site as Markdown, in one file.";
+  return `${absolute([homeSummary(pages.find((page) => page.url === "/")), ...lists, ...extra, optional].join("\n\n"))}\n`;
 };
 
 const missingHead = (page: RenderedPage): string[] => [
@@ -171,7 +190,7 @@ export const siteFiles = (options: SiteFilesOptions = {}): VaporpressPlugin => {
       const markdown = pages.map((page) => ({ path: `${page.url}index.md`, content: pageMarkdown(page) }));
       return [
         ...markdown,
-        ...(inPublic("llms.txt") ? [] : [{ path: "/llms.txt", content: llmsText(pages, llms) }]),
+        ...(inPublic("llms.txt") ? [] : [{ path: "/llms.txt", content: llmsText(site, pages, llms) }]),
         { path: "/llms-full.txt", content: markdown.map((file) => file.content).join("\n\n---\n\n") },
         ...(inPublic("robots.txt") ? [] : [{ path: "/robots.txt", content: robotsText(site, options.contentSignal) }]),
         ...(site === undefined || inPublic("sitemap*.xml") ? [] : sitemapFiles(site, pages)),
