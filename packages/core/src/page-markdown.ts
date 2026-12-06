@@ -3,23 +3,74 @@ import { toMdast } from "hast-util-to-mdast";
 import { gfmToMarkdown } from "mdast-util-gfm";
 import { toMarkdown } from "mdast-util-to-markdown";
 import type { RenderedPage } from "./plugin.ts";
-import { pageContent } from "./search-index.ts";
+import { elementText, pageContent } from "./search-index.ts";
 
 const dropped = new Set(["svg", "canvas", "button", "link", "meta"]);
+const droppedRoles = new Set(["tablist", "tab"]);
 
-const isDropped = (node: Element): boolean => dropped.has(node.tagName) || node.properties["ariaHidden"] === "true";
+const tokens = (value: Element["properties"][string]): string[] => (Array.isArray(value) ? value.map(String) : typeof value === "string" ? value.split(/\s+/) : []);
 
-const clean = (node: Element): ElementContent[] =>
+const roleOf = (node: Element): string | undefined => tokens(node.properties["role"])[0];
+
+const childElement = (node: Element, tagName: string): Element | undefined =>
+  node.children.find((child): child is Element => child.type === "element" && child.tagName === tagName);
+
+const isCodeFrame = (node: Element): boolean => node.tagName === "figure" && childElement(node, "pre") !== undefined;
+
+const dataLanguage = (node: Element): string | undefined => {
+  const value = node.properties["dataLanguage"];
+  return typeof value === "string" && value !== "" ? value : undefined;
+};
+
+const withLanguage = (pre: Element, parent: Element): Element => {
+  const code = childElement(pre, "code");
+  if (code === undefined) return pre;
+  const classes = tokens(code.properties["className"]).filter((name) => name !== "");
+  if (classes.some((name) => name.startsWith("language-"))) return pre;
+  const language = dataLanguage(code) ?? dataLanguage(pre) ?? (isCodeFrame(parent) ? dataLanguage(parent) : undefined);
+  if (language === undefined) return pre;
+  const tagged: Element = { ...code, properties: { ...code.properties, className: [...classes, `language-${language}`] } };
+  return { ...pre, children: pre.children.map((child) => (child === code ? tagged : child)) };
+};
+
+const isDropped = (node: Element, parent: Element): boolean =>
+  dropped.has(node.tagName) ||
+  node.properties["ariaHidden"] === "true" ||
+  droppedRoles.has(roleOf(node) ?? "") ||
+  (node.tagName === "figcaption" && isCodeFrame(parent));
+
+const findAll = (node: Element, test: (element: Element) => boolean): Element[] =>
+  node.children.flatMap((child) => (child.type === "element" ? [...(test(child) ? [child] : []), ...findAll(child, test)] : []));
+
+const paragraph = (tagName: "strong" | "code", text: string): ElementContent[] =>
+  text === "" ? [] : [{ type: "element", tagName: "p", properties: {}, children: [{ type: "element", tagName, properties: {}, children: [{ type: "text", value: text }] }] }];
+
+const tabLabel = (panel: Element, tabs: readonly Element[]): string => {
+  const labelledBy = tokens(panel.properties["ariaLabelledBy"]);
+  const panelId = tokens(panel.properties["id"])[0];
+  const labelling = tabs.filter((tab) => labelledBy.includes(String(tab.properties["id"])));
+  const controlling = tabs.filter((tab) => panelId !== undefined && tokens(tab.properties["ariaControls"]).includes(panelId));
+  return (labelling.length > 0 ? labelling : controlling).map(elementText).join(" ");
+};
+
+const lead = (node: Element, tabs: readonly Element[]): ElementContent[] => {
+  if (roleOf(node) === "tabpanel") return paragraph("strong", tabLabel(node, tabs));
+  const caption = isCodeFrame(node) ? childElement(node, "figcaption") : undefined;
+  return caption === undefined ? [] : paragraph("code", elementText(caption));
+};
+
+const clean = (node: Element, tabs: readonly Element[]): ElementContent[] =>
   node.children.flatMap((child): ElementContent[] => {
     if (child.type === "comment") return [];
     if (child.type !== "element") return [child];
-    if (isDropped(child)) return [];
-    return [{ ...child, children: clean(child) }];
+    if (isDropped(child, node)) return [];
+    const element = child.tagName === "pre" ? withLanguage(child, node) : child;
+    return [{ ...element, children: [...lead(element, tabs), ...clean(element, tabs)] }];
   });
 
 const convert = ({ page, html }: RenderedPage): string => {
   const content = pageContent(html, { fallback: true });
-  const children = content === undefined ? [] : clean(content);
+  const children = content === undefined ? [] : clean(content, findAll(content, (node) => roleOf(node) === "tab"));
   const body = toMarkdown(toMdast({ type: "element", tagName: "div", properties: {}, children }), { extensions: [gfmToMarkdown()], bullet: "-", rule: "-" }).trim();
   const [first = "", ...rest] = body.split("\n\n");
   const blocks = first.startsWith("# ") ? [first, ...rest] : [`# ${page.title}`, first, ...rest];
