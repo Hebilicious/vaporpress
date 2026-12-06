@@ -89,7 +89,7 @@ A handler that returns `undefined` gives the request to the next route that matc
 When a plugin has a route, the framework adds a third Vite environment, `worker`. Its entry imports the module of each route, and gives a web-standard fetch handler. The entry uses only web APIs, such as `Request`, `Response` and `URLPattern`, so it runs in Node and in a worker runtime.
 
 - `vite build` builds `client`, then `ssr`, and renders the pages. Then it writes the files of the plugins, and builds `worker` into `node_modules/.vaporpress/worker/worker.js`. The module bundles its dependencies and its dynamic imports into this one file.
-- `vite` serves each route through the module runner of the `worker` environment, before the pages. The dev server serves the files of the plugins too.
+- `vite` serves each route through the module runner of the `worker` environment, before the pages. Node loads each dependency in `node_modules` whose entry is JavaScript, and the module runner runs the other modules. The dev server serves the files of the plugins too.
 - With no route, the framework adds no `worker` environment and builds no `worker.js`.
 - In dev, the files of the plugins are ready before the first request to a route, so a route can import what `files` computed from the pages. A change to a file of the site clears the module runner of `worker`, and the next request to a route runs `files` again.
 

@@ -191,7 +191,7 @@ export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (opti
   const core: Plugin = {
     name: "vaporpress:core",
     sharedDuringBuild: true,
-    config() {
+    config(_, { command }) {
       return {
         root: siteRoot,
         appType: "custom",
@@ -212,7 +212,8 @@ export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (opti
             ? {
                 worker: {
                   consumer: "server",
-                  resolve: { noExternal: true },
+                  // The module runner of Vite evaluates only ES modules, so in dev Node loads the CommonJS dependencies.
+                  ...(command === "build" ? { resolve: { noExternal: true } } : {}),
                   build: {
                     outDir: join(siteRoot, "node_modules/.vaporpress/worker"),
                     manifest: false,
