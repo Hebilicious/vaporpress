@@ -1,6 +1,6 @@
 {
   "name": "@vaporpress/core",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "The framework of vaporpress, with no default plugins: Markdown pages, Vue in Vapor mode, static pages that hydrate, and the plugin API.",
   "license": "MIT",
   "repository": {

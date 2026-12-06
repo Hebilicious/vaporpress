@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/Hebilicious/vaporpress/compare/@vaporpress/acidcat@0.3.0...@vaporpress/acidcat@0.4.0) (2026-12-06)
+
+
+### Bug Fixes
+
+* **acidcat:** give negotiated Markdown an ETag and Cache-Control, and name the Server Card and skills in llms.txt ([#28](https://github.com/Hebilicious/vaporpress/issues/28)) ([4bb9a3f](https://github.com/Hebilicious/vaporpress/commit/4bb9a3fb987429c8047bbc2bda77f2d0edfc554e))
+
 ## [0.3.0](https://github.com/Hebilicious/vaporpress/compare/@vaporpress/acidcat@0.2.0...@vaporpress/acidcat@0.3.0) (2026-12-06)
 
 
