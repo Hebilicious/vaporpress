@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/Hebilicious/vaporpress/compare/@vaporpress/core@0.3.0...@vaporpress/core@0.4.0) (2026-12-06)
+
+
+### Features
+
+* **core:** match the page Markdown, llms.txt and the 404 head to what a docs site serves ([#27](https://github.com/Hebilicious/vaporpress/issues/27)) ([f8434ba](https://github.com/Hebilicious/vaporpress/commit/f8434ba285a50cf9eb036a91f804894b370228d0))
+
 ## [0.3.0](https://github.com/Hebilicious/vaporpress/compare/@vaporpress/core@0.2.0...@vaporpress/core@0.3.0) (2026-12-06)
 
 
