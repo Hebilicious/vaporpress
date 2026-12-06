@@ -12,6 +12,14 @@ image: /home-card.png
 
 The introduction of the fixture.
 
+```markdown
+# Example
+
+## Example heading
+```
+
+The end of the introduction.
+
 ## Install
 
 <div class="tabs">

@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import type { Logger } from "vite";
 import type { PageData } from "./page.ts";
-import { pageMarkdown } from "./page-markdown.ts";
+import { descriptionQuote, pageMarkdown } from "./page-markdown.ts";
 import { definePlugin } from "./plugin.ts";
 import type { PluginFile, RenderedPage, VaporpressPlugin } from "./plugin.ts";
 import { cardPath } from "./site-head.ts";
@@ -110,13 +110,27 @@ const robotsText = (site: string | undefined, contentSignal: SiteFilesOptions["c
   ].join("\n");
 };
 
+const fenceOf = (line: string): string | undefined => /^(`{3,}|~{3,})/.exec(line)?.[1];
+
+const beforeFirstSection = (markdown: string): string => {
+  const lines = markdown.split("\n");
+  let fence: string | undefined;
+  const sectionAt = lines.findIndex((line) => {
+    const marker = fenceOf(line);
+    if (fence === undefined) fence = marker;
+    else if (marker !== undefined && marker[0] === fence[0] && marker.length >= fence.length && line.trim() === marker) fence = undefined;
+    return fence === undefined && marker === undefined && line.startsWith("## ");
+  });
+  return lines.slice(0, sectionAt === -1 ? lines.length : sectionAt).join("\n");
+};
+
 const homeSummary = (home: RenderedPage | undefined): string => {
   if (home === undefined) return "# ";
-  const { title, description } = home.page;
-  const head = [`# ${title}`, ...(description === undefined || description === "" ? [] : [`> ${description}`])];
-  const blocks = pageMarkdown(home).trim().split("\n\n");
-  const sectionAt = blocks.findIndex((block) => block.startsWith("## "));
-  const introduction = blocks.slice(0, sectionAt === -1 ? blocks.length : sectionAt).filter((block) => !head.includes(block));
+  const head = [`# ${home.page.title}`, ...descriptionQuote(home.page)];
+  const introduction = beforeFirstSection(pageMarkdown(home))
+    .trim()
+    .split("\n\n")
+    .filter((block) => !head.includes(block));
   return [...head, ...introduction].join("\n\n");
 };
 

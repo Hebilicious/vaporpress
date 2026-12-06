@@ -2,6 +2,7 @@ import type { Element, ElementContent } from "hast";
 import { toMdast } from "hast-util-to-mdast";
 import { gfmToMarkdown } from "mdast-util-gfm";
 import { toMarkdown } from "mdast-util-to-markdown";
+import type { PageData } from "./page.ts";
 import type { RenderedPage } from "./plugin.ts";
 import { elementText, pageContent } from "./search-index.ts";
 
@@ -70,14 +71,15 @@ const clean = (node: Element, tabs: readonly Element[]): ElementContent[] =>
     return [{ ...element, children: [...lead(element, tabs), ...clean(element, tabs)] }];
   });
 
+export const descriptionQuote = ({ description }: PageData): string[] => (description === undefined || description === "" ? [] : [`> ${description}`]);
+
 const convert = ({ page, html }: RenderedPage): string => {
   const content = pageContent(html, { fallback: true });
   const children = content === undefined ? [] : clean(content, findAll(content, (node) => roleOf(node) === "tab"));
   const body = toMarkdown(toMdast({ type: "element", tagName: "div", properties: {}, children }), { extensions: [gfmToMarkdown()], bullet: "-", rule: "-" }).trim();
   const [first = "", ...rest] = body.split("\n\n");
   const blocks = first.startsWith("# ") ? [first, ...rest] : [`# ${page.title}`, first, ...rest];
-  const lead = page.description === undefined || page.description === "" ? [] : [`> ${page.description}`];
-  return `${[blocks[0], ...lead, ...blocks.slice(1)].filter((block) => block !== "").join("\n\n")}\n`;
+  return `${[blocks[0], ...descriptionQuote(page), ...blocks.slice(1)].filter((block) => block !== "").join("\n\n")}\n`;
 };
 
 const converted = new WeakMap<RenderedPage, string>();
