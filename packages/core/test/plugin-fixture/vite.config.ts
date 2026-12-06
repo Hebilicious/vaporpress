@@ -34,10 +34,17 @@ const site = "https://plugins.test";
 const redCard = () => '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="315"><rect width="600" height="315" fill="#ff0000"/></svg>';
 
 const sitePlugins = {
-  custom: [siteFiles({ card: redCard })],
+  custom: [siteFiles({ card: redCard, image: "src/card-image.ts" })],
   strict: [siteFiles({ strict: true })],
+  images: [siteFiles({ cards: false, image: "src/card-image.ts" })],
   off: [],
 } as const;
+
+const extraPage = (path: string, file = "extra/same-card.md") => ({ path, file: fileURLToPath(new URL(file, import.meta.url)) });
+const extraPages: Partial<Record<string, ReturnType<typeof extraPage>[]>> = {
+  custom: [...Array.from({ length: 8 }, (_, index) => extraPage(`/same-card-${index}`)), extraPage("/section-old-card", "extra/old-card.md")],
+  images: [extraPage("/section-page"), extraPage("/old-card", "extra/old-card.md")],
+};
 
 export default defineConfig(({ mode }) => ({
   cacheDir: `${root}node_modules/.vite`,
@@ -47,8 +54,8 @@ export default defineConfig(({ mode }) => ({
     root,
     app: "src/app.ts",
     ...(mode === "strict" ? {} : { site }),
-    extraPages: () => (mode === "custom" ? Array.from({ length: 8 }, (_, index) => ({ path: `/same-card-${index}`, file: fileURLToPath(new URL("extra/same-card.md", import.meta.url)) })) : []),
-    plugins: mode === "custom" || mode === "strict" || mode === "off" ? sitePlugins[mode] : [siteFiles({ contentSignal: { search: true, "ai-train": false } })],
+    extraPages: () => extraPages[mode] ?? [],
+    plugins: mode === "custom" || mode === "strict" || mode === "images" || mode === "off" ? sitePlugins[mode] : [siteFiles({ contentSignal: { search: true, "ai-train": false } })],
     disablePlugins: mode === "off" ? ["fixture-off", "site-files"] : ["fixture-off"],
   }),
 }));

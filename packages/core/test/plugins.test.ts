@@ -78,6 +78,7 @@ describe("the site-files plugin", () => {
     await rm(join(fixture, "node_modules/.vaporpress/og"), { recursive: true, force: true });
     await build("custom");
     await build("off");
+    await build("images");
     strictBuild = build("strict");
     await strictBuild.catch(() => undefined);
   });
@@ -118,10 +119,28 @@ describe("the site-files plugin", () => {
     const card = await sharp(join(dist, "og/other.png")).metadata();
     assert.deepEqual([card.format, card.width, card.height], ["png", 1200, 630]);
     assert.equal(await exists(join(dist, "og/index.png")), false);
+    assert.ok((await readDist("custom", "section-old-card/index.html")).includes(`<meta property="og:image" content="${site}/og/section.jpg" data-page-head>`));
+    assert.equal(await exists(join(fixture, "dist/custom/og/section-old-card.png")), false, "A page with the image of the image module has no card, also when its head names the path of the card.");
     for (const file of ["other.png", "same-card-0.png", "same-card-7.png"]) {
       const { dominant } = await sharp(join(fixture, "dist/custom/og", file)).stats();
       assert.ok(dominant.r > 200 && dominant.g < 50 && dominant.b < 50, `The card ${file} of the custom build is the red card of the template.`);
     }
+  });
+
+  test("gives a page the image and the alt text of the image module, and no card and no image tags to a page with no image when the cards are off", async () => {
+    const section = await readDist("images", "section-page/index.html");
+    for (const tag of [
+      `<meta property="og:image" content="${site}/og/section.jpg" data-page-head>`,
+      '<meta property="og:image:alt" content="The card of the section." data-page-head>',
+      '<meta name="twitter:card" content="summary_large_image" data-page-head>',
+      `<meta name="twitter:image" content="${site}/og/section.jpg" data-page-head>`,
+      '<meta name="twitter:image:alt" content="The card of the section." data-page-head>',
+    ]) assert.ok(section.includes(tag), tag);
+    const other = await readDist("images", "other/index.html");
+    assert.ok(other.includes(`<link rel="canonical" href="${site}/other/" data-page-head>`));
+    assert.doesNotMatch(other, /og:image|twitter:/);
+    assert.ok((await readDist("images", "old-card/index.html")).includes("/og/old-card.png"));
+    assert.equal(await exists(join(fixture, "dist/images/og")), false, "With the cards off, the build writes no card, also when a head names the path of a card.");
   });
 
   test("writes llms.txt, llms-full.txt and the Markdown of each page, with the label of each tab panel and the title of each code frame before its content, and the language of each code block", async () => {

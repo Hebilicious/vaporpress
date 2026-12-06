@@ -11,7 +11,7 @@ The `vaporpress` package is [`@vaporpress/core`](../core/README.md) with the def
 - Page changes in the browser, with no new document, and the pages of the links in view loaded ahead.
 - Plugins that write files from the built pages, add server routes and run code in the page.
 - The pages of the site for agents, over WebMCP, MCP and HTTP. See [Agents](#agents).
-- A sitemap, `robots.txt`, `llms.txt`, the Markdown of each page, the canonical link and the Open Graph tags of each page, and a social card for each page, from the public URL of the site. See [Site files](#site-files).
+- A sitemap, `robots.txt`, `llms.txt`, the Markdown of each page, the canonical link and the Open Graph tags of each page, and a social card for each page with no other image, from the public URL of the site. See [Site files](#site-files).
 
 ## Install
 
@@ -313,6 +313,8 @@ To give options to the plugin, give a new instance of it to `plugins`. The plugi
 | Option | Default | Use |
 | --- | --- | --- |
 | `card({ page, name })` | a dark card with the name of the site, the title and the description of the page | Returns the SVG of the social card of a page. `name` is the title of the homepage |
+| `cards` | `true` | With `false`, the build renders no social card, and a page with no other image has no image tags. See [Social cards](#social-cards) |
+| `image` | none | A module, relative to the root of Vite, that gives the image and the alt text of the social card of a page. See [Social cards](#social-cards) |
 | `contentSignal` | none | The values of the `Content-Signal` line of `robots.txt`, such as `{ search: true, "ai-input": true, "ai-train": false }` |
 | `strict` | `false` | The build fails when the check of the head finds a problem |
 
@@ -322,7 +324,7 @@ The build writes these files into the folder of the build. The dev server serves
 | --- | --- | --- |
 | `/sitemap-index.xml`, `/sitemap-0.xml` | The absolute URL of each page, except the 404 page. Each URL ends with a slash. A sitemap holds 50,000 URLs at most, so a larger site gets `/sitemap-1.xml` and more | Yes |
 | `/robots.txt` | `User-agent: *`, `Allow: /`, the `Content-Signal` line, and `Sitemap:` with the URL of `/sitemap-index.xml` | Only for the `Sitemap:` line |
-| `/og/<path>.png` | The social card of each page, a PNG file of 1200 by 630 pixels: `/og/index.png` for `/`, `/og/guide/setup.png` for `/guide/setup/` | Yes |
+| `/og/<path>.png` | The social card of each page whose `og:image` or `twitter:image` element points to it, a PNG file of 1200 by 630 pixels: `/og/index.png` for `/`, `/og/guide/setup.png` for `/guide/setup/` | Yes |
 | `<path>/index.md` | The Markdown of each page, such as `/guide/index.md`. [The Markdown of a page](../core/README.md#the-markdown-of-a-page) tells how the plugin makes it | No |
 | `/llms.txt` | The title and the description of the homepage, a link to the Markdown of each page, and the `llms` section of each plugin, such as the links of [`acidcat`](#agents) to its MCP server and its HTTP API | No |
 | `/llms-full.txt` | The Markdown of every page, in one file | No |
@@ -337,15 +339,24 @@ With `site`, the plugin adds these elements to the head of each page, except the
 | --- | --- |
 | `<link rel="canonical">`, `og:url` | The absolute URL of the page |
 | `og:title`, `og:description` | The title and the description of the page. A page with no description has no `og:description` |
-| `og:image`, `twitter:image` | The absolute URL of the social card of the page, or of `image` in the frontmatter of the page |
+| `og:image`, `twitter:image` | The absolute URL of the image of the page: `image` in its frontmatter, the image of the `image` module, or its social card. A page with no image has none of the image elements |
+| `og:image:alt`, `twitter:image:alt` | The alt text of the image of the `image` module |
 | `og:type` | `website` |
-| `twitter:card` | `summary_large_image` |
+| `twitter:card` | `summary_large_image`, for a page with an image |
 
 When `head(page)` of the site gives an element with the same `rel`, `property` or `name`, the plugin does not add its own.
 
 ### Social cards
 
-The build renders the card of each page from an SVG with [sharp](https://sharp.pixelplumbing.com). A page with `image` in its frontmatter gets no card: its `og:image` is the URL of that image, relative to `site`. The cards go to `node_modules/.vaporpress/og/`, under a name from the content of the SVG, so a second build renders only the cards that changed.
+The build renders the card of each page from an SVG with [sharp](https://sharp.pixelplumbing.com). It renders the card of a page only when the `content` of the `og:image` or the `twitter:image` element of the page points to the card. Other text in the head that names the card does not count. So a page gets no card when another image replaces it in both elements:
+
+- `image` in the frontmatter of the page. Its `og:image` is the URL of that image, relative to `site`.
+- An image from the `image` module.
+- An `og:image` element and a `twitter:image` element from `head(page)` of the site.
+
+When `head(page)` of the site gives only `og:image`, the plugin adds `twitter:image` with the URL of the card, so the build still renders the card. Give `twitter:image` too, or turn the cards off, to get no card.
+
+The cards go to `node_modules/.vaporpress/og/`, under a name from the content of the SVG, so a second build renders only the cards that changed.
 
 The text of a card uses the fonts of the system, through the generic family `sans-serif`. To use the font of the site, give a `card` function whose SVG names the font in `font-family`, and install the font on the machine that builds the site:
 
@@ -358,6 +369,26 @@ siteFiles({
 ```
 
 The SVG is XML, so escape the text that it takes from the page. The build resizes an SVG of another size to 1200 by 630 pixels.
+
+To give an image of your own to a group of pages, such as one image for each section of the site, write a module whose default export takes a page and returns `{ src, alt }`, or `undefined` for the card of the plugin. `src` is relative to `site`, or absolute. The head of the page then has `og:image`, `og:image:alt`, `twitter:image` and `twitter:image:alt`. The module runs on the server and in the browser, as the other elements of the head:
+
+```ts
+// src/card-image.ts
+import type { PageImage } from "vaporpress/vite";
+
+const cardImage: PageImage = (page) => {
+  if (page.path.startsWith("/guide/")) return { src: "/og/guide.jpg", alt: "The guide: install, write and deploy a site." };
+  return { src: "/og/home.jpg", alt: "The home of the site." };
+};
+
+export default cardImage;
+```
+
+```ts
+siteFiles({ image: "src/card-image.ts", cards: false });
+```
+
+With `cards: false`, the build renders no card, whatever the head of a page holds. A page for which the module returns `undefined`, and that has no `image` in its frontmatter, then has no `og:image`, no `twitter:image` and no `twitter:card`.
 
 ### The check of the head
 
@@ -469,7 +500,7 @@ On the first page of a visit, the script of the page does not hold the static HT
 | | `definePlugin(plugin)`, `VaporpressPlugin`, `RouteHandler` | A plugin of the site. See [Plugins](#plugins) |
 | | `acidcat(options)`, `defaultPlugins` | The default plugin for agents, and the list of the default plugins. See [Agents](#agents) |
 | | `readSkill(directory)` | The files of an agent skill, for the option `skills` of `acidcat`. See [The MCP server](../acidcat/README.md#the-mcp-server) |
-| | `siteFiles(options)` | The default plugin that writes the sitemap, `robots.txt`, `llms.txt`, the Markdown and the social card of each page, and adds the head links. See [Site files](#site-files) |
+| | `siteFiles(options)` | The default plugin that writes the sitemap, `robots.txt`, `llms.txt`, the Markdown of each page and the social card of each page with no other image, and adds the head links. See [Site files](#site-files) |
 | | `inlineScript(file)` | Bundles a module and its imports into one inline `<script>` element, for the head of a page. See [A control that answers before hydration](#a-control-that-answers-before-hydration) |
 | `vaporpress/client` | `defineSite(site)` | The site: `layout`, `title`, `head`, `scrollBehavior` and `enhance({ app, router })` |
 | | `RouterView` | Shows the page of the current route. It is a Vapor component, so the site loads no virtual DOM renderer |
