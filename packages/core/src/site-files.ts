@@ -118,7 +118,7 @@ const homeSummary = (home: RenderedPage | undefined): string => {
 const sectionOf = (url: string): string => /^\/[^/]+\//.exec(url)?.[0] ?? url;
 
 const llmsText = (site: string | undefined, pages: readonly RenderedPage[], extra: readonly string[]): string => {
-  const absolute = (markdown: string): string => (site === undefined ? markdown : markdown.replaceAll(/\]\((\/[^)\s]*)\)/g, (_, path: string) => `](${new URL(path, site).href})`));
+  const absolute = (markdown: string): string => (site === undefined ? markdown : markdown.replaceAll(/\]\((?![a-z][a-z\d+.-]*:|#)([^)\s]+)\)/gi, (_, path: string) => `](${new URL(path, new URL("/", site)).href})`));
   const sections = Map.groupBy(
     pages.filter((page) => page.url !== "/"),
     (page) => sectionOf(page.url),

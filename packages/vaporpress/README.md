@@ -340,7 +340,7 @@ A file in the public folder of Vite (`public/`) replaces the file that the plugi
 3. The `llms` section of each plugin, in the order of the plugins, such as the links of [`acidcat`](#agents) to its MCP server and its HTTP API. To add a section of the site, give a plugin with only `name` and `llms` to `plugins`: `definePlugin({ name: "llms-links", llms: "## Links\n\n- [Repository](https://github.com/me/docs)" })`.
 4. `## Optional`, with the link to `llms-full.txt`.
 
-With `site`, each link that starts with `/` is absolute, such as `https://docs.example.com/guide/index.md`, also in the sections of the plugins.
+With `site`, each relative link is absolute, also in the sections of the plugins: `/guide/index.md` and `./guide/index.md` both become `https://docs.example.com/guide/index.md`, relative to the root of the site, where `llms.txt` is.
 
 ### The head of each page
 

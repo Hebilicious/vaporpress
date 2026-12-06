@@ -12,7 +12,7 @@ const fixturePlugin = definePlugin({
     { path: "/api/hello/:name", module: fileURLToPath(new URL("src/hello.ts", import.meta.url)) },
     { path: "/api/text/:page", module: fileURLToPath(new URL("src/text.ts", import.meta.url)) },
   ],
-  llms: "## Fixture\n\n- [Hello](/api/hello/ada): a route of the fixture.",
+  llms: "## Fixture\n\n- [Hello](/api/hello/ada): a route of the fixture.\n- [Robots](./robots.txt): a link relative to llms.txt.",
   files: ({ pages }) => {
     texts = Object.fromEntries(pages.map((page) => [page.url, page.text]));
     return [{ path: "/pages.txt", content: pages.map((page) => `${page.url} ${page.page.title}`).join("\n") }];

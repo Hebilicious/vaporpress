@@ -167,7 +167,7 @@ describe("the site-files plugin", () => {
         "# Home\n\n> The home of the plugin fixture.\n\n[Other](https://plugins.test/other/)",
         "## Guide\n\n- [Guide](https://plugins.test/guide/index.md): How to use the plugin fixture.\n- [Callout](https://plugins.test/guide/callout/index.md): A page with a callout.",
         "## Other\n\n- [Other](https://plugins.test/other/index.md)",
-        "## Fixture\n\n- [Hello](https://plugins.test/api/hello/ada): a route of the fixture.",
+        "## Fixture\n\n- [Hello](https://plugins.test/api/hello/ada): a route of the fixture.\n- [Robots](https://plugins.test/robots.txt): a link relative to llms.txt.",
         "## Optional\n\n- [Full text](https://plugins.test/llms-full.txt): every page of this site as Markdown, in one file.\n",
       ].join("\n\n"),
     );
