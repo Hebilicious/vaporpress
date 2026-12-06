@@ -1,10 +1,12 @@
 import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
+import cssforge from "@hebilicious/cssforge-unplugin/vite";
 import { cloudflare } from "@vaporpress/cloudflare";
 import { defineConfig } from "vite";
-import { siteFiles, vaporpress } from "vaporpress/vite";
+import { inlineScript, siteFiles, vaporpress } from "vaporpress/vite";
 import { readmes, transformReadme } from "./readmes.ts";
 
+const themeScript = await inlineScript(fileURLToPath(new URL("src/theme.ts", import.meta.url)));
 const preloadedFonts = ["inter-400-core", "inter-700-core"];
 
 const fontPreloads = (files: readonly string[]) =>
@@ -18,15 +20,18 @@ const fontPreloads = (files: readonly string[]) =>
 
 export default defineConfig({
   build: { assetsInlineLimit: 0 },
-  plugins: vaporpress({
-    root: fileURLToPath(new URL(".", import.meta.url)),
-    app: "src/app.ts",
-    site: "https://vaporpress-docs.hebilicious.workers.dev",
-    search: true,
-    extraPages: () => readmes.map(({ path, file }) => ({ path: path.replace(/\/$/, ""), file })),
-    markdown: { transformSource: transformReadme },
-    headHtml: '<link rel="icon" href="/favicon.svg" type="image/svg+xml">',
-    transformHtml: (html, _page, { files }) => html.replace("</head>", `${fontPreloads(files)}</head>`),
-    plugins: [siteFiles({ strict: true }), cloudflare({ worker: { name: "vaporpress-docs", compatibilityDate: "2026-11-01" } })],
-  }),
+  plugins: [
+    cssforge({ config: fileURLToPath(new URL("cssforge.config.ts", import.meta.url)) }),
+    vaporpress({
+      root: fileURLToPath(new URL(".", import.meta.url)),
+      app: "src/app.ts",
+      site: "https://vaporpress-docs.hebilicious.workers.dev",
+      search: true,
+      extraPages: () => readmes.map(({ path, file }) => ({ path: path.replace(/\/$/, ""), file })),
+      markdown: { transformSource: transformReadme },
+      headHtml: `<meta name="color-scheme" content="light dark"><link rel="icon" href="/favicon.svg" type="image/svg+xml">${themeScript}`,
+      transformHtml: (html, _page, { files }) => html.replace("</head>", `${fontPreloads(files)}</head>`),
+      plugins: [siteFiles({ strict: true }), cloudflare({ worker: { name: "vaporpress-docs", compatibilityDate: "2026-11-01" } })],
+    }),
+  ],
 });

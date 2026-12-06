@@ -2,7 +2,7 @@
 name: vaporpress
 license: MIT
 description: |
-  Build, check and deploy a documentation site with the published vaporpress packages (vaporpress, @vaporpress/core, @vaporpress/acidcat, @vaporpress/cloudflare): Markdown and Vue pages, the search, the pages for agents over WebMCP, MCP and HTTP, the sitemap, robots.txt, the head links and the social cards of the site option, font subsets, Lighthouse budgets in CI, and a deploy on Cloudflare Workers with cf deploy --prebuilt. Use when a repository depends on vaporpress or @vaporpress/*, or when the user asks to create, change, check or deploy a docs site with vaporpress.
+  Build, check and deploy a documentation site with the published vaporpress packages (vaporpress, @vaporpress/core, @vaporpress/acidcat, @vaporpress/cloudflare): Markdown and Vue pages, the search, the pages for agents over WebMCP, MCP and HTTP, the sitemap, robots.txt, the head links and the social cards of the site option, font subsets, Lighthouse budgets in CI, a dark and a light theme, and a deploy on Cloudflare Workers with cf deploy --prebuilt. Use when a repository depends on vaporpress or @vaporpress/*, or when the user asks to create, change, check or deploy a docs site with vaporpress.
 ---
 
 # vaporpress
@@ -158,7 +158,11 @@ vaporpress does not subset fonts. [references/fonts.md](references/fonts.md) giv
 
 [references/lighthouse.md](references/lighthouse.md) gives a script that serves `dist/` as the host does, runs Lighthouse on mobile several times on each page, and fails when a median score or a pass-or-fail audit misses its budget, and a GitHub workflow that runs it on each pull request.
 
-## 9. Deploy on Cloudflare Workers
+## 9. Dark and light themes
+
+[references/theme.md](references/theme.md) gives a recipe for a dark and a light theme: the colors as `light-dark()` tokens from cssforge, one inline script in `headHtml` that sets the choice of the reader on `<html>` before the first paint, a toggle button with no Vue state, and the checks in Playwright and Lighthouse for both themes.
+
+## 10. Deploy on Cloudflare Workers
 
 [The README of `cloudflare`](https://github.com/Hebilicious/vaporpress/blob/vaporpress@0.1.0/packages/cloudflare/README.md) gives the options of the Worker, the output, the deploy and the Worker Preview. Run its commands with `pnpm exec`, so that the `cf` of the site runs.
 
@@ -173,7 +177,7 @@ vaporpress does not subset fonts. [references/fonts.md](references/fonts.md) giv
 2. Check the login with `pnpm exec cf auth whoami`, then deploy with `pnpm exec cf deploy --prebuilt`.
 3. For a Worker Preview, follow [Deploy](https://github.com/Hebilicious/vaporpress/blob/vaporpress@0.1.0/packages/cloudflare/README.md#deploy) in the README of `cloudflare`. `cf deploy --prebuilt` refuses a Preview build, so build again before a production deploy.
 
-## 10. Verify
+## 11. Verify
 
 Run each check, and compare the output:
 

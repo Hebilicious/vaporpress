@@ -1,5 +1,6 @@
 import { defineSite } from "vaporpress/client";
 import Layout from "./Layout.vue";
+import "virtual:cssforge.css";
 import "./site.css";
 
 export default defineSite({
