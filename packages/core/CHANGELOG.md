@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.0](https://github.com/Hebilicious/vaporpress/compare/@vaporpress/core@0.2.0...@vaporpress/core@0.3.0) (2026-12-06)
+
+
+### Features
+
+* **acidcat:** give the MCP skills and the name and version of the MCP server through the options of acidcat ([#20](https://github.com/Hebilicious/vaporpress/issues/20)) ([d88d5d6](https://github.com/Hebilicious/vaporpress/commit/d88d5d611594d02049f55c23b7623a0eb312699b))
+* **core:** keep the labels of tab panels and the titles of code frames in the page Markdown ([#21](https://github.com/Hebilicious/vaporpress/issues/21)) ([0f78e66](https://github.com/Hebilicious/vaporpress/commit/0f78e66db4e0e5308968c24bfea15d558dd6189c))
+* **core:** let site-files turn the social cards off, or take the image of a page from a module ([#22](https://github.com/Hebilicious/vaporpress/issues/22)) ([fef0393](https://github.com/Hebilicious/vaporpress/commit/fef0393564e267f6761168ed84b33a1d320b9b18))
+
 ## [0.2.0](https://github.com/Hebilicious/vaporpress/compare/@vaporpress/core@0.1.0...@vaporpress/core@0.2.0) (2026-12-05)
 
 

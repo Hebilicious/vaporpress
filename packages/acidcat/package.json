@@ -1,6 +1,6 @@
 {
   "name": "@vaporpress/acidcat",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "The default plugin of vaporpress that serves the pages of a site to agents over WebMCP, MCP and HTTP, with AcidCat.",
   "license": "MIT",
   "repository": {

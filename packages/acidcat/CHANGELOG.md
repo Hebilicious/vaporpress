@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/Hebilicious/vaporpress/compare/@vaporpress/acidcat@0.2.0...@vaporpress/acidcat@0.3.0) (2026-12-06)
+
+
+### Features
+
+* **acidcat:** give the MCP skills and the name and version of the MCP server through the options of acidcat ([#20](https://github.com/Hebilicious/vaporpress/issues/20)) ([d88d5d6](https://github.com/Hebilicious/vaporpress/commit/d88d5d611594d02049f55c23b7623a0eb312699b))
+
 ## [0.2.0](https://github.com/Hebilicious/vaporpress/compare/@vaporpress/acidcat@0.1.0...@vaporpress/acidcat@0.2.0) (2026-12-05)
 
 
