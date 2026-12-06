@@ -11,7 +11,7 @@ The `vaporpress` package is [`@vaporpress/core`](../core/README.md) with the def
 - Page changes in the browser, with no new document, and the pages of the links in view loaded ahead.
 - Plugins that write files from the built pages, add server routes and run code in the page.
 - The pages of the site for agents, over WebMCP, MCP and HTTP. See [Agents](#agents).
-- A sitemap, `robots.txt`, `llms.txt`, the Markdown of each page, the canonical link and the Open Graph tags of each page, and a social card for each page, from the public URL of the site. See [Site files](#site-files).
+- A sitemap, `robots.txt`, `llms.txt`, the Markdown of each page, the canonical link and the Open Graph tags of each page, and a social card for each page with no other image, from the public URL of the site. See [Site files](#site-files).
 
 ## Install
 
@@ -324,7 +324,7 @@ The build writes these files into the folder of the build. The dev server serves
 | --- | --- | --- |
 | `/sitemap-index.xml`, `/sitemap-0.xml` | The absolute URL of each page, except the 404 page. Each URL ends with a slash. A sitemap holds 50,000 URLs at most, so a larger site gets `/sitemap-1.xml` and more | Yes |
 | `/robots.txt` | `User-agent: *`, `Allow: /`, the `Content-Signal` line, and `Sitemap:` with the URL of `/sitemap-index.xml` | Only for the `Sitemap:` line |
-| `/og/<path>.png` | The social card of each page whose head names it, a PNG file of 1200 by 630 pixels: `/og/index.png` for `/`, `/og/guide/setup.png` for `/guide/setup/` | Yes |
+| `/og/<path>.png` | The social card of each page whose `og:image` or `twitter:image` element points to it, a PNG file of 1200 by 630 pixels: `/og/index.png` for `/`, `/og/guide/setup.png` for `/guide/setup/` | Yes |
 | `<path>/index.md` | The Markdown of each page, such as `/guide/index.md`. [The Markdown of a page](../core/README.md#the-markdown-of-a-page) tells how the plugin makes it | No |
 | `/llms.txt` | The title and the description of the homepage, a link to the Markdown of each page, and the `llms` section of each plugin, such as the links of [`acidcat`](#agents) to its MCP server and its HTTP API | No |
 | `/llms-full.txt` | The Markdown of every page, in one file | No |
@@ -348,11 +348,13 @@ When `head(page)` of the site gives an element with the same `rel`, `property` o
 
 ### Social cards
 
-The build renders the card of each page from an SVG with [sharp](https://sharp.pixelplumbing.com). It renders a card only for a page whose head names the card. So a page gets no card when another image replaces it:
+The build renders the card of each page from an SVG with [sharp](https://sharp.pixelplumbing.com). It renders the card of a page only when the `content` of the `og:image` or the `twitter:image` element of the page points to the card. Other text in the head that names the card does not count. So a page gets no card when another image replaces it in both elements:
 
 - `image` in the frontmatter of the page. Its `og:image` is the URL of that image, relative to `site`.
 - An image from the `image` module.
-- An `og:image` element from `head(page)` of the site.
+- An `og:image` element and a `twitter:image` element from `head(page)` of the site.
+
+When `head(page)` of the site gives only `og:image`, the plugin adds `twitter:image` with the URL of the card, so the build still renders the card. Give `twitter:image` too, or turn the cards off, to get no card.
 
 The cards go to `node_modules/.vaporpress/og/`, under a name from the content of the SVG, so a second build renders only the cards that changed.
 
@@ -386,7 +388,7 @@ export default cardImage;
 siteFiles({ image: "src/card-image.ts", cards: false });
 ```
 
-With `cards: false`, the build renders no card. A page for which the module returns `undefined`, and that has no `image` in its frontmatter, then has no `og:image`, no `twitter:image` and no `twitter:card`.
+With `cards: false`, the build renders no card, whatever the head of a page holds. A page for which the module returns `undefined`, and that has no `image` in its frontmatter, then has no `og:image`, no `twitter:image` and no `twitter:card`.
 
 ### The check of the head
 
@@ -498,7 +500,7 @@ On the first page of a visit, the script of the page does not hold the static HT
 | | `definePlugin(plugin)`, `VaporpressPlugin`, `RouteHandler` | A plugin of the site. See [Plugins](#plugins) |
 | | `acidcat(options)`, `defaultPlugins` | The default plugin for agents, and the list of the default plugins. See [Agents](#agents) |
 | | `readSkill(directory)` | The files of an agent skill, for the option `skills` of `acidcat`. See [The MCP server](../acidcat/README.md#the-mcp-server) |
-| | `siteFiles(options)` | The default plugin that writes the sitemap, `robots.txt`, `llms.txt`, the Markdown and the social card of each page, and adds the head links. See [Site files](#site-files) |
+| | `siteFiles(options)` | The default plugin that writes the sitemap, `robots.txt`, `llms.txt`, the Markdown of each page and the social card of each page with no other image, and adds the head links. See [Site files](#site-files) |
 | | `inlineScript(file)` | Bundles a module and its imports into one inline `<script>` element, for the head of a page. See [A control that answers before hydration](#a-control-that-answers-before-hydration) |
 | `vaporpress/client` | `defineSite(site)` | The site: `layout`, `title`, `head`, `scrollBehavior` and `enhance({ app, router })` |
 | | `RouterView` | Shows the page of the current route. It is a Vapor component, so the site loads no virtual DOM renderer |

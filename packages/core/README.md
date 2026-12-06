@@ -93,7 +93,7 @@ A handler that returns `undefined` gives the request to the next route that matc
 
 ### The site-files plugin
 
-`siteFiles(options)` of `@vaporpress/core/vite` is the plugin that writes the sitemap, `robots.txt`, `llms.txt`, `llms-full.txt`, the Markdown and the social card of each page, and adds the canonical link and the Open Graph tags to the head. The `vaporpress` package turns it on. [Site files](../vaporpress/README.md#site-files) tells its options and its output.
+`siteFiles(options)` of `@vaporpress/core/vite` is the plugin that writes the sitemap, `robots.txt`, `llms.txt`, `llms-full.txt`, the Markdown of each page and the social card of each page with no other image, and adds the canonical link and the Open Graph tags to the head. The `vaporpress` package turns it on. [Site files](../vaporpress/README.md#site-files) tells its options and its output.
 
 ## The worker environment
 

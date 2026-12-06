@@ -120,7 +120,19 @@ const missingHead = (page: RenderedPage): string[] => [
   ...(/<meta(?=[^>]*\bname="description")(?=[^>]*\bcontent="[^"])[^>]*>/.test(page.head) ? [] : ["no meta description"]),
 ];
 
-/** Writes the sitemap, `robots.txt`, `llms.txt`, `llms-full.txt`, the Markdown and the social card of each page, and adds the canonical link and the Open Graph tags to the head of each page. */
+const imageNames = new Set(["og:image", "twitter:image"]);
+const unescapeAttribute = (text: string): string => text.replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
+
+const imageUrls = (head: string, site: string): string[] =>
+  [...head.matchAll(/<meta\b[^>]*>/g)].flatMap(([element]) => {
+    const attrs = new Map([...element.matchAll(/\s([\w:-]+)="([^"]*)"/g)].map(([, name = "", value = ""]) => [name, unescapeAttribute(value)]));
+    const content = attrs.get("content");
+    const isImage = imageNames.has(attrs.get("property") ?? attrs.get("name") ?? "");
+    const url = isImage && content !== undefined ? URL.parse(content, site) : null;
+    return url === null ? [] : [url.href];
+  });
+
+/** Writes the sitemap, `robots.txt`, `llms.txt`, `llms-full.txt`, the Markdown of each page and the social card of each page with no other image, and adds the canonical link and the Open Graph tags to the head of each page. */
 export const siteFiles = (options: SiteFilesOptions = {}): VaporpressPlugin => {
   let publicDir = "";
   let cacheDir = "";
@@ -143,10 +155,11 @@ export const siteFiles = (options: SiteFilesOptions = {}): VaporpressPlugin => {
     for (const problem of problems) logger?.warn(problem);
   };
 
-  const cardFiles = (pages: readonly RenderedPage[]): Promise<PluginFile[]> => {
+  const cardFiles = (site: string, pages: readonly RenderedPage[]): Promise<PluginFile[]> => {
     const name = pages.find((page) => page.url === "/")?.page.title ?? "";
     const template = options.card ?? defaultCard;
-    return Promise.all(pages.filter(({ url, head }) => head.includes(cardPath(url))).map(async ({ url, page }) => ({ path: cardPath(url), content: await renderCard(template({ page, name }), cacheDir) })));
+    const usesCard = ({ url, head }: RenderedPage): boolean => imageUrls(head, site).includes(new URL(cardPath(url), site).href);
+    return Promise.all(pages.filter(usesCard).map(async ({ url, page }) => ({ path: cardPath(url), content: await renderCard(template({ page, name }), cacheDir) })));
   };
 
   return definePlugin({
@@ -162,7 +175,7 @@ export const siteFiles = (options: SiteFilesOptions = {}): VaporpressPlugin => {
         { path: "/llms-full.txt", content: markdown.map((file) => file.content).join("\n\n---\n\n") },
         ...(inPublic("robots.txt") ? [] : [{ path: "/robots.txt", content: robotsText(site, options.contentSignal) }]),
         ...(site === undefined || inPublic("sitemap*.xml") ? [] : sitemapFiles(site, pages)),
-        ...(site === undefined ? [] : await cardFiles(pages)),
+        ...(site === undefined || !cards ? [] : await cardFiles(site, pages)),
       ];
     },
     vite: {

@@ -34,16 +34,16 @@ const site = "https://plugins.test";
 const redCard = () => '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="315"><rect width="600" height="315" fill="#ff0000"/></svg>';
 
 const sitePlugins = {
-  custom: [siteFiles({ card: redCard })],
+  custom: [siteFiles({ card: redCard, image: "src/card-image.ts" })],
   strict: [siteFiles({ strict: true })],
   images: [siteFiles({ cards: false, image: "src/card-image.ts" })],
   off: [],
 } as const;
 
-const extraPage = (path: string) => ({ path, file: fileURLToPath(new URL("extra/same-card.md", import.meta.url)) });
+const extraPage = (path: string, file = "extra/same-card.md") => ({ path, file: fileURLToPath(new URL(file, import.meta.url)) });
 const extraPages: Partial<Record<string, ReturnType<typeof extraPage>[]>> = {
-  custom: Array.from({ length: 8 }, (_, index) => extraPage(`/same-card-${index}`)),
-  images: [extraPage("/section-page")],
+  custom: [...Array.from({ length: 8 }, (_, index) => extraPage(`/same-card-${index}`)), extraPage("/section-old-card", "extra/old-card.md")],
+  images: [extraPage("/section-page"), extraPage("/old-card", "extra/old-card.md")],
 };
 
 export default defineConfig(({ mode }) => ({
