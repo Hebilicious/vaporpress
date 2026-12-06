@@ -316,7 +316,7 @@ To give options to the plugin, give a new instance of it to `plugins`. The plugi
 | `cards` | `true` | With `false`, the build renders no social card, and a page with no other image has no image tags. See [Social cards](#social-cards) |
 | `image` | none | A module, relative to the root of Vite, that gives the image and the alt text of the social card of a page. See [Social cards](#social-cards) |
 | `contentSignal` | none | The values of the `Content-Signal` line of `robots.txt`, such as `{ search: true, "ai-input": true, "ai-train": false }` |
-| `llmsSections` | none | The heading of each section of `llms.txt`, by the prefix of the section, such as `{ "/docs/": "Documentation" }`. See [`llms.txt`](#llmstxt) |
+| `llmsSections` | none | The heading of each section of `llms.txt`, by the prefix of the section. See [`llms.txt`](#llmstxt) |
 | `strict` | `false` | The build fails when the check of the head finds a problem |
 
 The build writes these files into the folder of the build. The dev server serves them too:

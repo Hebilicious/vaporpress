@@ -112,25 +112,24 @@ const robotsText = (site: string | undefined, contentSignal: SiteFilesOptions["c
 
 const fenceOf = (line: string): string | undefined => /^(`{3,}|~{3,})/.exec(line)?.[1];
 
-const beforeFirstSection = (markdown: string): string => {
-  const lines = markdown.split("\n");
-  let fence: string | undefined;
-  const sectionAt = lines.findIndex((line) => {
-    const marker = fenceOf(line);
-    if (fence === undefined) fence = marker;
-    else if (marker !== undefined && marker[0] === fence[0] && marker.length >= fence.length && line.trim() === marker) fence = undefined;
-    return fence === undefined && marker === undefined && line.startsWith("## ");
-  });
-  return lines.slice(0, sectionAt === -1 ? lines.length : sectionAt).join("\n");
+const nextFence = (fence: string | undefined, line: string): string | undefined => {
+  const marker = fenceOf(line);
+  if (fence === undefined) return marker;
+  const closes = marker !== undefined && marker[0] === fence[0] && marker.length >= fence.length && line.trim() === marker;
+  return closes ? undefined : fence;
 };
 
 const homeSummary = (home: RenderedPage | undefined): string => {
   if (home === undefined) return "# ";
   const head = [`# ${home.page.title}`, ...descriptionQuote(home.page)];
-  const introduction = beforeFirstSection(pageMarkdown(home))
-    .trim()
-    .split("\n\n")
-    .filter((block) => !head.includes(block));
+  const introduction: string[] = [];
+  let fence: string | undefined;
+  for (const block of pageMarkdown(home).trim().split("\n\n")) {
+    if (fence === undefined && block.startsWith("## ")) break;
+    if (fence === undefined && head.includes(block)) continue;
+    introduction.push(block);
+    fence = block.split("\n").reduce(nextFence, fence);
+  }
   return [...head, ...introduction].join("\n\n");
 };
 

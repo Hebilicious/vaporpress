@@ -13,7 +13,7 @@ image: /home-card.png
 The introduction of the fixture.
 
 ```markdown
-# Example
+# Home
 
 ## Example heading
 ```
