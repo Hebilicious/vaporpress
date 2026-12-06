@@ -42,6 +42,8 @@ try {
           const failed = results.filter((result) => !passes(result.audits[id])).length;
           if (failed > 0) failures.push(`${label}: the audit ${id} fails in ${failed} of ${runs} runs.`);
         }
+        const shifts = results.find((result) => !passes(result.audits["cumulative-layout-shift"]))?.audits["layout-shifts"]?.details;
+        if (shifts?.type === "table") console.log(`${label} layout shifts: ${JSON.stringify(shifts.items)}`);
       }
     } finally {
       await browser.close();

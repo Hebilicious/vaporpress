@@ -160,7 +160,7 @@ vaporpress does not subset fonts. [references/fonts.md](references/fonts.md) giv
 
 ## 9. Dark and light themes
 
-vaporpress has no theme option. [references/theme.md](references/theme.md) gives a recipe: the colors as `light-dark()` tokens from cssforge, one inline script in `headHtml` that sets the choice of the reader on `<html>` before the first paint, a toggle button with no Vue state, and the checks in Playwright and Lighthouse for both themes.
+[references/theme.md](references/theme.md) gives a recipe for a dark and a light theme: the colors as `light-dark()` tokens from cssforge, one inline script in `headHtml` that sets the choice of the reader on `<html>` before the first paint, a toggle button with no Vue state, and the checks in Playwright and Lighthouse for both themes.
 
 ## 10. Deploy on Cloudflare Workers
 

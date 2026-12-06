@@ -137,7 +137,7 @@ headHtml: `<meta name="color-scheme" content="light dark">${themeScript}`,
 
 - **Change only `<html>`.** The script runs before hydration. The first page hydrates from its lean chunk, which has no static HTML: Vue takes each static template from the DOM, and keeps a copy for the next render. So a change that the script makes inside `#app` comes back each time that the template renders again. `<html>` is outside the app.
 - **Set `style.colorScheme` too.** In the dev server, the stylesheet loads after the inline script, so the `[data-theme]` rules do not apply at the first paint. The inline style gives the chosen theme from the first paint.
-- **Read and write `localStorage` in `try`.** Some browsers throw when storage is blocked. The site then follows the system.
+- **Read and write `localStorage` in `try`.** Some browsers throw when storage is blocked. Each page then loads in the theme of the system, and a click on the toggle changes the theme of the open page only.
 - **Use one delegated listener on the document.** It works on the button of the server before hydration, and on the same button after hydration, with no second listener.
 - The `<meta name="color-scheme">` element tells the browser the schemes before the stylesheet loads. So the scroll bars and the default background follow the system from the first paint.
 
@@ -154,9 +154,10 @@ Put a plain button in the layout. Give it `data-theme-toggle`, and a label for e
 
 Do not give the button a Vue `@click` or a ref of the theme. After hydration, the Vue handler and the listener of the inline script both run on each click: the theme changes twice, and it stays the same.
 
-CSS shows the icon and the label of the theme that a click gives. The `@media` rule covers the reader with no choice:
+CSS gives the icons their size and their stroke, and shows the icon and the label of the theme that a click gives. The `@media` rule covers the reader with no choice:
 
 ```css
+.theme-toggle svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .theme-toggle .to-light, [data-theme="dark"] .theme-toggle .to-dark { display: none; }
 [data-theme="dark"] .theme-toggle .to-light { display: inline-flex; }
 @media (prefers-color-scheme: dark) {
@@ -213,7 +214,7 @@ The setting has no effect on a Playwright page, because Playwright emulates `lig
 ## Limits
 
 - **Vite lowers `light-dark()`.** For its default build target, Lightning CSS writes each `light-dark()` as two variables, `--lightningcss-light` and `--lightningcss-dark`, and sets them in the `color-scheme` rules of `:root`, of `[data-theme]` and of `@media (prefers-color-scheme: dark)`. The colors switch with `data-theme`, but not with `style.colorScheme` alone. The script sets both. The dev server keeps `light-dark()` as it is.
-- `light-dark()` takes colors only. A shadow with a different shape in each theme, or an image, needs a rule under `[data-theme="dark"]` and under `@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) … }`. `light-dark()` with images is Baseline only since September 2026.
+- `light-dark()` takes colors, and images only in browsers from September 2026 (Baseline Newly Available). For older browsers, give an image or a shadow with a different shape in each theme a rule under `[data-theme="dark"]` and under `@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) … }`.
 - The `media` attribute of a `<source>` in `<picture>` reads the system setting, not `data-theme`.
 - An SVG in `<img>` cannot read the tokens of the site. Put the SVG inline, and use the tokens or `currentColor` in it.
 - With `defaultColor: 'light-dark()'`, Shiki gives the colors of both themes in one token. It gives `font-style` and `font-weight` only as the variables `--shiki-light-*` and `--shiki-dark-*`, so the site must write a rule for them.
