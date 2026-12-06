@@ -17,6 +17,22 @@ const childElement = (node: Element, tagName: string): Element | undefined =>
 
 const isCodeFrame = (node: Element): boolean => node.tagName === "figure" && childElement(node, "pre") !== undefined;
 
+const dataLanguage = (node: Element): string | undefined => {
+  const value = node.properties["dataLanguage"];
+  return typeof value === "string" && value !== "" ? value : undefined;
+};
+
+const withLanguage = (pre: Element, parent: Element): Element => {
+  const code = childElement(pre, "code");
+  if (code === undefined) return pre;
+  const classes = tokens(code.properties["className"]).filter((name) => name !== "");
+  if (classes.some((name) => name.startsWith("language-"))) return pre;
+  const language = dataLanguage(code) ?? dataLanguage(pre) ?? (isCodeFrame(parent) ? dataLanguage(parent) : undefined);
+  if (language === undefined) return pre;
+  const tagged: Element = { ...code, properties: { ...code.properties, className: [...classes, `language-${language}`] } };
+  return { ...pre, children: pre.children.map((child) => (child === code ? tagged : child)) };
+};
+
 const isDropped = (node: Element, parent: Element): boolean =>
   dropped.has(node.tagName) ||
   node.properties["ariaHidden"] === "true" ||
@@ -48,7 +64,8 @@ const clean = (node: Element, tabs: readonly Element[]): ElementContent[] =>
     if (child.type === "comment") return [];
     if (child.type !== "element") return [child];
     if (isDropped(child, node)) return [];
-    return [{ ...child, children: [...lead(child, tabs), ...clean(child, tabs)] }];
+    const element = child.tagName === "pre" ? withLanguage(child, node) : child;
+    return [{ ...element, children: [...lead(element, tabs), ...clean(element, tabs)] }];
   });
 
 const convert = ({ page, html }: RenderedPage): string => {

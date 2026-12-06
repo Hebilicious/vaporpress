@@ -14,7 +14,7 @@ image: /home-card.png
     <button role="tab" id="tab-pnpm" aria-controls="panel-pnpm" aria-selected="false">pnpm</button>
   </div>
   <div role="tabpanel" id="panel-npm" aria-labelledby="tab-npm">
-    <figure class="frame">
+    <figure class="frame" data-language="sh">
       <figcaption><span>install.sh</span></figcaption>
       <pre><code>npm install vaporpress</code></pre>
       <button type="button">Copy</button>
@@ -22,5 +22,8 @@ image: /home-card.png
   </div>
   <div role="tabpanel" id="panel-pnpm" hidden>
     <p>Run pnpm.</p>
+    <figure>
+      <pre><code class="language-ts">import { vaporpress } from "vaporpress/vite";</code></pre>
+    </figure>
   </div>
 </div>

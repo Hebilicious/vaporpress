@@ -87,6 +87,7 @@ A handler that returns `undefined` gives the request to the next route that matc
   </figure>
   ```
 
+- It writes the language of a code block after the opening fence, such as ` ```sh `. The language comes from the class `language-<language>` of the `code` element. With no such class, it comes from the attribute `data-language` of the `code` element, of its `pre` element, or of the code frame, in this order. Highlighters such as Shiki and Expressive Code write `data-language`.
 - The Markdown starts with the first `h1` of the page, or with the title of the page. The description of the page follows as a quote.
 - It converts each page once. Each plugin that asks for the same page gets the same string.
 
