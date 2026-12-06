@@ -50,11 +50,22 @@ const prefersMarkdown = (accept: string | null): boolean => {
   return markdown > 0 && markdown >= (weights.get("text/html") ?? 0);
 };
 
-const markdown = (request: Request, path: string): Response | undefined => {
+const entityTag = async (body: string): Promise<string> => `"${new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body))).toHex()}"`;
+
+const matchesEntityTag = (ifNoneMatch: string | null, tag: string): boolean =>
+  (ifNoneMatch ?? "").split(",").some((candidate) => {
+    const trimmed = candidate.trim();
+    return trimmed === "*" || trimmed.replace(/^W\//, "") === tag;
+  });
+
+const markdown = async (request: Request, path: string): Promise<Response | undefined> => {
   if ((request.method !== "GET" && request.method !== "HEAD") || !prefersMarkdown(request.headers.get("Accept"))) return undefined;
   const page = content.pages.find((candidate) => candidate.path === normalizePath(path));
   if (page === undefined) return undefined;
-  return new Response(request.method === "HEAD" ? null : page.markdown, { headers: { "Content-Type": "text/markdown; charset=utf-8", Vary: "Accept" } });
+  const tag = await entityTag(page.markdown);
+  const headers = { ETag: tag, "Cache-Control": "public, max-age=0, must-revalidate", Vary: "Accept" };
+  if (matchesEntityTag(request.headers.get("If-None-Match"), tag)) return new Response(null, { status: 304, headers });
+  return new Response(request.method === "HEAD" ? null : page.markdown, { headers: { ...headers, "Content-Type": "text/markdown; charset=utf-8" } });
 };
 
 const handler: RouteHandler = (request) => {
