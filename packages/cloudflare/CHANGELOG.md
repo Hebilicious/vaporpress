@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/Hebilicious/vaporpress/compare/@vaporpress/cloudflare@0.1.0...@vaporpress/cloudflare@0.2.0) (2026-12-05)
+
+
+### Features
+
+* **skill:** add the vaporpress skill to build, check and deploy a docs site with the npm packages ([#13](https://github.com/Hebilicious/vaporpress/issues/13)) ([d4099bd](https://github.com/Hebilicious/vaporpress/commit/d4099bd425170ec84f0f156de5dd91f47cfce26a))
+
 ## 0.1.0 (2026-12-03)
 
 
