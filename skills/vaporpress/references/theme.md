@@ -152,6 +152,8 @@ Put a plain button in the layout. Give it `data-theme-toggle`, and a label for e
 </button>
 ```
 
+The button makes the header wider. When the header wraps its links over several lines, its height depends on the width of the text. A web font with `font-display: swap` then changes the height when it loads, and the page moves: the Lighthouse audit `cumulative-layout-shift` fails on a machine whose fallback font is wider, such as DejaVu Sans on Ubuntu. Keep the links on one line that scrolls (`white-space: nowrap; overflow-x: auto`), and on a narrow screen give them a row of their own (`flex-basis: 100%`). To check, set `font-family` on `<html>` to each fallback font and compare the height of the header.
+
 Do not give the button a Vue `@click` or a ref of the theme. After hydration, the Vue handler and the listener of the inline script both run on each click: the theme changes twice, and it stays the same.
 
 CSS gives the icons their size and their stroke, and shows the icon and the label of the theme that a click gives. The `@media` rule covers the reader with no choice:
