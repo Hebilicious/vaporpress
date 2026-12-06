@@ -4,9 +4,13 @@ description: The home of the plugin fixture.
 image: /home-card.png
 ---
 
+<p class="eyebrow">Fixture</p>
+
 # Home
 
 [Other](/other/)
+
+The introduction of the fixture.
 
 ## Install
 

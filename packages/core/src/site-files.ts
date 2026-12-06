@@ -26,6 +26,8 @@ export interface SiteFilesOptions {
   readonly image?: string;
   /** The `Content-Signal` values of `robots.txt`, such as `{ "ai-train": false }`. */
   readonly contentSignal?: Readonly<Partial<Record<"search" | "ai-input" | "ai-train", boolean>>>;
+  /** The heading of each section of `llms.txt`, by the prefix of the section, such as `{ "/docs/": "Documentation" }`. A section with no heading here has the title of its index page. */
+  readonly llmsSections?: Readonly<Record<string, string>>;
   /** Fails the build when a page has no title or no description, or when the option `site` of `vaporpress` is missing. */
   readonly strict?: boolean;
 }
@@ -110,21 +112,24 @@ const robotsText = (site: string | undefined, contentSignal: SiteFilesOptions["c
 
 const homeSummary = (home: RenderedPage | undefined): string => {
   if (home === undefined) return "# ";
-  const [title = "", ...blocks] = pageMarkdown(home).trim().split("\n\n");
-  const headingAt = blocks.findIndex((block) => block.startsWith("#"));
-  return [title, ...blocks.slice(0, headingAt === -1 ? blocks.length : headingAt)].join("\n\n");
+  const { title, description } = home.page;
+  const head = [`# ${title}`, ...(description === undefined || description === "" ? [] : [`> ${description}`])];
+  const blocks = pageMarkdown(home).trim().split("\n\n");
+  const sectionAt = blocks.findIndex((block) => block.startsWith("## "));
+  const introduction = blocks.slice(0, sectionAt === -1 ? blocks.length : sectionAt).filter((block) => !head.includes(block));
+  return [...head, ...introduction].join("\n\n");
 };
 
 const sectionOf = (url: string): string => /^\/[^/]+\//.exec(url)?.[0] ?? url;
 
-const llmsText = (site: string | undefined, pages: readonly RenderedPage[], extra: readonly string[]): string => {
+const llmsText = (site: string | undefined, pages: readonly RenderedPage[], extra: readonly string[], names: SiteFilesOptions["llmsSections"] = {}): string => {
   const absolute = (markdown: string): string => (site === undefined ? markdown : markdown.replaceAll(/\]\((?![a-z][a-z\d+.-]*:|#)([^)\s]+)\)/gi, (_, path: string) => `](${new URL(path, new URL("/", site)).href})`));
   const sections = Map.groupBy(
     pages.filter((page) => page.url !== "/"),
     (page) => sectionOf(page.url),
   );
   const lists = [...sections].map(([prefix, members]) => {
-    const title = pages.find((page) => page.url === prefix)?.page.title ?? prefix.slice(1, -1);
+    const title = names[prefix] ?? pages.find((page) => page.url === prefix)?.page.title ?? prefix.slice(1, -1);
     const links = members
       .toSorted((a, b) => Number(b.url === prefix) - Number(a.url === prefix))
       .map(({ url, page }) => `- [${page.title}](${url}index.md)${page.description === undefined || page.description === "" ? "" : `: ${page.description}`}`);
@@ -190,7 +195,7 @@ export const siteFiles = (options: SiteFilesOptions = {}): VaporpressPlugin => {
       const markdown = pages.map((page) => ({ path: `${page.url}index.md`, content: pageMarkdown(page) }));
       return [
         ...markdown,
-        ...(inPublic("llms.txt") ? [] : [{ path: "/llms.txt", content: llmsText(site, pages, llms) }]),
+        ...(inPublic("llms.txt") ? [] : [{ path: "/llms.txt", content: llmsText(site, pages, llms, options.llmsSections) }]),
         { path: "/llms-full.txt", content: markdown.map((file) => file.content).join("\n\n---\n\n") },
         ...(inPublic("robots.txt") ? [] : [{ path: "/robots.txt", content: robotsText(site, options.contentSignal) }]),
         ...(site === undefined || inPublic("sitemap*.xml") ? [] : sitemapFiles(site, pages)),
