@@ -44,7 +44,7 @@ const isFetchHandler = (value: unknown): value is { readonly fetch: (request: Re
 
 describe("the plugins of a site, in the build", () => {
   test("writes the files of a plugin from the rendered pages, and none of a default plugin that the site turns off", async () => {
-    assert.equal(await readFile(join(dist, "pages.txt"), "utf8"), "/ Home\n/other/ Other");
+    assert.equal(await readFile(join(dist, "pages.txt"), "utf8"), "/guide/callout/ Callout\n/ Home\n/404 Not found\n/guide/ Guide\n/other/ Other");
     await assert.rejects(access(join(dist, "off.txt")));
   });
 
@@ -85,7 +85,7 @@ describe("the site-files plugin", () => {
 
   test("writes the sitemap with an absolute URL for each page but the 404 page, and robots.txt with the Sitemap line", async () => {
     assert.equal(await readDist("production", "sitemap-index.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<sitemap><loc>${site}/sitemap-0.xml</loc></sitemap>\n</sitemapindex>\n`);
-    assert.equal(await readDist("production", "sitemap-0.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>${site}/</loc></url>\n<url><loc>${site}/other/</loc></url>\n</urlset>\n`);
+    assert.equal(await readDist("production", "sitemap-0.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>${site}/guide/callout/</loc></url>\n<url><loc>${site}/</loc></url>\n<url><loc>${site}/guide/</loc></url>\n<url><loc>${site}/other/</loc></url>\n</urlset>\n`);
     assert.equal(await readDist("production", "robots.txt"), `User-agent: *\nContent-Signal: search=yes, ai-train=no\nAllow: /\n\nSitemap: ${site}/sitemap-index.xml\n`);
   });
 
@@ -113,6 +113,17 @@ describe("the site-files plugin", () => {
     await page.waitForFunction(() => document.querySelector('link[rel="canonical"]')?.getAttribute("href")?.endsWith("/other/") === true);
     assert.equal(await page.getAttribute('meta[property="og:image"]', "content"), `${site}/og/other.png`);
     await page.close();
+  });
+
+  test("gives the 404 page the canonical link and the Open Graph tags of its own URL, and no social card", async () => {
+    const notFound = await readDist("production", "404.html");
+    for (const tag of [
+      `<link rel="canonical" href="${site}/404" data-page-head>`,
+      `<meta property="og:url" content="${site}/404" data-page-head>`,
+      '<meta property="og:title" content="Not found" data-page-head>',
+      '<meta property="og:description" content="No page has this address." data-page-head>',
+    ]) assert.ok(notFound.includes(tag), tag);
+    assert.doesNotMatch(notFound, /og:image|twitter:/);
   });
 
   test("renders a social card of 1200 by 630 pixels for each page with no image in its frontmatter, from the template of the site when it gives one, also when several pages have the same card and the cache is empty", async () => {
@@ -143,13 +154,23 @@ describe("the site-files plugin", () => {
     assert.equal(await exists(join(fixture, "dist/images/og")), false, "With the cards off, the build writes no card, also when a head names the path of a card.");
   });
 
-  test("writes llms.txt, llms-full.txt and the Markdown of each page, with the label of each tab panel and the title of each code frame before its content, and the language of each code block", async () => {
+  test("writes llms.txt, llms-full.txt and the Markdown of each page from the HTML after transformHtml, with the label of each tab panel and the title of each code frame before its content, the language of each code block and each callout as a quote", async () => {
     assert.equal(await readDist("production", "other/index.md"), "# Other\n\nText of the other page.\n");
     assert.equal(
       await readDist("production", "index.md"),
-      "# Home\n\n> The home of the plugin fixture.\n\n[Other](/other/)\n\n**npm**\n\n`install.sh`\n\n```sh\nnpm install vaporpress\n```\n\n**pnpm**\n\nRun pnpm.\n\n```ts\nimport { vaporpress } from \"vaporpress/vite\";\n```\n",
+      "# Home\n\n> The home of the plugin fixture.\n\n[Other](/other/)\n\n## Install\n\n**npm**\n\n`install.sh`\n\n```sh\nnpm install vaporpress\n```\n\n**pnpm**\n\nRun pnpm.\n\n```ts\nimport { vaporpress } from \"vaporpress/vite\";\n```\n",
     );
-    assert.match(await readDist("production", "llms.txt"), /^# Home\n\n> The home of the plugin fixture\.\n\n## Pages\n\n- \[Home\]\(\/index\.md\): The home of the plugin fixture\.\n- \[Other\]\(\/other\/index\.md\)\n/);
+    assert.equal(await readDist("production", "guide/callout/index.md"), "# Callout\n\n> A page with a callout.\n\n> Read this first.\n\n> A note with a role.\n\nWritten by transformHtml.\n");
+    assert.equal(
+      await readDist("production", "llms.txt"),
+      [
+        "# Home\n\n> The home of the plugin fixture.\n\n[Other](https://plugins.test/other/)",
+        "## Guide\n\n- [Guide](https://plugins.test/guide/index.md): How to use the plugin fixture.\n- [Callout](https://plugins.test/guide/callout/index.md): A page with a callout.",
+        "## Other\n\n- [Other](https://plugins.test/other/index.md)",
+        "## Fixture\n\n- [Hello](https://plugins.test/api/hello/ada): a route of the fixture.\n- [Robots](https://plugins.test/robots.txt): a link relative to llms.txt.",
+        "## Optional\n\n- [Full text](https://plugins.test/llms-full.txt): every page of this site as Markdown, in one file.\n",
+      ].join("\n\n"),
+    );
     assert.match(await readDist("production", "llms-full.txt"), /# Home[\s\S]*---\n\n# Other/);
   });
 

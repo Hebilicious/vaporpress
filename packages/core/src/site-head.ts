@@ -22,10 +22,11 @@ const frontmatterImage = (page: PageData): CardImage | undefined => {
 const key = (tag: HeadTag): string => `${tag.tag}:${tag.attrs["rel"] ?? tag.attrs["property"] ?? tag.attrs["name"] ?? ""}`;
 
 export const siteHead = (cards: boolean, image: PageImage | undefined): PluginHead => (page, tags, { site }) => {
-  if (site === undefined || page.path === "/404") return [];
-  const path = pagePath(page.path);
+  if (site === undefined) return [];
+  const notFound = page.path === "/404";
+  const path = notFound ? page.path : pagePath(page.path);
   const url = new URL(path, site).href;
-  const card = frontmatterImage(page) ?? image?.(page) ?? (cards ? { src: cardPath(path), alt: "" } : undefined);
+  const card = frontmatterImage(page) ?? image?.(page) ?? (cards && !notFound ? { src: cardPath(path), alt: "" } : undefined);
   const meta = (attribute: "property" | "name", name: string, content: string): HeadTag => ({ tag: "meta", attrs: { [attribute]: name, content } });
   const imageTags = (src: string, alt: string): HeadTag[] => [
     meta("property", "og:image", src),

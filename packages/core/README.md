@@ -38,8 +38,8 @@ export default defineConfig({
 | `head` | A module whose default export is a `PluginHead` function: `(page, tags, context) => HeadTag[]`. `tags` are the elements that `head(page)` of the site and the plugins before it give. `context.site` is the option `site` of `vaporpress`. The function returns the elements to add to the head of the page. It runs on the server for each page, and in the browser after each page change |
 | `enhance` | A module whose default export is a `SiteEnhance` function of `vaporpress/client`: `({ app, router }) => void`. It runs in the browser once, and on the server once for each page, before `enhance` of `defineSite` |
 | `routes` | The routes of the `worker` environment: `{ path, module }`. `path` is a pathname pattern of `URLPattern`, such as `/api/:name`. The default export of `module` is a `RouteHandler`. See [The worker environment](#the-worker-environment) |
-| `files(context)` | The files that the build writes into the folder of the build, and that the dev server serves: `{ path, content }`, where `path` is a URL such as `/llms.txt`. `context.pages` gives each page that the site renders: `url`, `page` (the data of `usePage()`: `path`, `title`, `description`, `frontmatter`, `headings` and `file`), `html`, the HTML of the layout for the page, `head`, the title and the elements of the head that change with the page, as HTML, and `text`, the text of the content that the page marks with `data-search`, as the search indexes it. `context.root` is the folder of the site, `context.site` is the option `site` of `vaporpress`, the public URL of the site, and `context.llms` lists the `llms` section of each plugin |
-| `llms` | A Markdown section that the plugin `site-files` adds to `llms.txt`, after the list of the pages, such as `"## For agents\n\n- [MCP server](/mcp): the pages of this site as MCP tools."` |
+| `files(context)` | The files that the build writes into the folder of the build, and that the dev server serves: `{ path, content }`, where `path` is a URL such as `/llms.txt`. `context.pages` gives each page that the site renders: `url`, `page` (the data of `usePage()`: `path`, `title`, `description`, `frontmatter`, `headings` and `file`), `html`, the HTML of the page (in the build, the document after `transformHtml` of the site; in dev, the HTML of the layout for the page), `head`, the title and the elements of the head that change with the page, as HTML, and `text`, the text of the content that the page marks with `data-search`, as the search indexes it. `context.root` is the folder of the site, `context.site` is the option `site` of `vaporpress`, the public URL of the site, and `context.llms` lists the `llms` section of each plugin |
+| `llms` | A Markdown section that the plugin `site-files` adds to `llms.txt`, after the lists of the pages, such as `"## For agents\n\n- [MCP server](/mcp): the pages of this site as MCP tools."` |
 | `vite` | More Vite plugins, such as an adapter, or a virtual module that a route imports |
 
 A route handler takes the request and a context. The context has three fields:
@@ -75,7 +75,7 @@ A handler that returns `undefined` gives the request to the next route that matc
 
 `pageMarkdown(page)` of `vaporpress/vite` gives the Markdown of a page of `context.pages`. The plugins `site-files` and `acidcat` use it, and a plugin that needs the Markdown of a page uses it too:
 
-- It converts [the content of the page](#the-content-of-a-page), with the fallback: the element with `data-search`, or `<main>`, or `<body>`.
+- It converts [the content of the page](#the-content-of-a-page), with the fallback: the element with `data-search`, or `<main>`, or `<body>`. In the build, it reads the HTML after `transformHtml` of the site, so content that `transformHtml` adds is in the Markdown.
 - It removes `svg`, `canvas`, `button`, `link` and `meta` elements, and each element with `aria-hidden="true"`.
 - It writes tabs as a sequence of panels. It removes each element with `role="tablist"` or `role="tab"`. Each element with `role="tabpanel"` starts with the label of its tab in bold, such as `**npm**`. The tab of a panel is the element with `role="tab"` whose `id` is in the `aria-labelledby` of the panel, or else whose `aria-controls` names the `id` of the panel. A hidden panel is in the Markdown too.
 - It writes the title of a code frame before its code block, as inline code, such as `` `install.sh` ``. A code frame is a `figure` element with a `pre` child, and its title is the text of its `figcaption` child. A highlighter that gives a code block a title writes this markup:
@@ -87,6 +87,7 @@ A handler that returns `undefined` gives the request to the next route that matc
   </figure>
   ```
 
+- It writes a callout as a quote: an `aside` element, or an element with `role="note"`.
 - It writes the language of a code block after the opening fence, such as ` ```sh `. The language comes from the class `language-<language>` of the `code` element. With no such class, it comes from the attribute `data-language` of the `code` element, of its `pre` element, or of the code frame, in this order. Highlighters such as Shiki and Expressive Code write `data-language`.
 - The Markdown starts with the first `h1` of the page, or with the title of the page. The description of the page follows as a quote.
 - It converts each page once. Each plugin that asks for the same page gets the same string.

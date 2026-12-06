@@ -8,6 +8,8 @@ image: /home-card.png
 
 [Other](/other/)
 
+## Install
+
 <div class="tabs">
   <div role="tablist">
     <button role="tab" id="tab-npm" aria-controls="panel-npm" aria-selected="true">npm</button>
