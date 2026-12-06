@@ -158,13 +158,13 @@ describe("the site-files plugin", () => {
     assert.equal(await readDist("production", "other/index.md"), "# Other\n\nText of the other page.\n");
     assert.equal(
       await readDist("production", "index.md"),
-      "# Home\n\n> The home of the plugin fixture.\n\nFixture\n\n# Home\n\n[Other](/other/)\n\nThe introduction of the fixture.\n\n```markdown\n# Home\n\n## Example heading\n```\n\nThe end of the introduction.\n\n## Install\n\n**npm**\n\n`install.sh`\n\n```sh\nnpm install vaporpress\n```\n\n**pnpm**\n\nRun pnpm.\n\n```ts\nimport { vaporpress } from \"vaporpress/vite\";\n```\n",
+      "# Home\n\n> The home of the plugin fixture.\n\nFixture\n\n# Home\n\n[Other](/other/)\n\nThe introduction of the fixture.\n\n```markdown\nAn example.\n\n# Home\n\n## Example heading\n```\n\nThe end of the introduction.\n\n## Install\n\n**npm**\n\n`install.sh`\n\n```sh\nnpm install vaporpress\n```\n\n**pnpm**\n\nRun pnpm.\n\n```ts\nimport { vaporpress } from \"vaporpress/vite\";\n```\n",
     );
     assert.equal(await readDist("production", "guide/callout/index.md"), "# Callout\n\n> A page with a callout.\n\n> Read this first.\n\n> A note with a role.\n\nWritten by transformHtml.\n");
     assert.equal(
       await readDist("production", "llms.txt"),
       [
-        "# Home\n\n> The home of the plugin fixture.\n\nFixture\n\n[Other](https://plugins.test/other/)\n\nThe introduction of the fixture.\n\n```markdown\n# Home\n\n## Example heading\n```\n\nThe end of the introduction.",
+        "# Home\n\n> The home of the plugin fixture.\n\nFixture\n\n[Other](https://plugins.test/other/)\n\nThe introduction of the fixture.\n\n```markdown\nAn example.\n\n# Home\n\n## Example heading\n```\n\nThe end of the introduction.",
         "## Guides\n\n- [Guide](https://plugins.test/guide/index.md): How to use the plugin fixture.\n- [Callout](https://plugins.test/guide/callout/index.md): A page with a callout.",
         "## Other\n\n- [Other](https://plugins.test/other/index.md)",
         "## Fixture\n\n- [Hello](https://plugins.test/api/hello/ada): a route of the fixture.\n- [Robots](https://plugins.test/robots.txt): a link relative to llms.txt.",
