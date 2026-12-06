@@ -170,6 +170,12 @@ catalogs:
     '@fontsource/inter':
       specifier: 5.3.0
       version: 5.3.0
+    '@hebilicious/cssforge':
+      specifier: 0.12.0
+      version: 0.12.0
+    '@hebilicious/cssforge-unplugin':
+      specifier: 0.1.4
+      version: 0.1.4
     '@modelcontextprotocol/client':
       specifier: 2.4.0
       version: 2.4.0
@@ -297,6 +303,12 @@ importers:
       '@fontsource/inter':
         specifier: 'catalog:'
         version: 5.3.0
+      '@hebilicious/cssforge':
+        specifier: 'catalog:'
+        version: 0.12.0
+      '@hebilicious/cssforge-unplugin':
+        specifier: 'catalog:'
+        version: 0.1.4(esbuild@0.28.2)(rolldown@1.2.19)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(yaml@2.9.1))
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.6
@@ -467,12 +479,20 @@ packages:
     resolution: {integrity: sha512-mf0Q8+C86XViiDMZLXI4MxBwIfHrAAIGYAv6CkVaNdNwwUiNcowiVqkiPb0f0MiIGJYuK0w5BTZuokzuky7gFA==}
     engines: {node: '>=24'}
 
+  '@acid-cat/catalog@0.26.0':
+    resolution: {integrity: sha512-qUGNr5LA0awv+FjFB9L0CDVCs49SMPqP8hGB11Hxb+rMDA60zsNBQnvGwTzur5cOWDvATOIFa+jafwxtgwY+Gw==}
+    engines: {node: '>=24'}
+
   '@acid-cat/catalog@0.27.2':
     resolution: {integrity: sha512-MZLxe+aES5CnCjFaWBNY6jzvTMZQGEVbP7DlBhfbE31SlzWq0VKv6LPqORt4+fnEqiEsMfkmygH56tvx3Md5Tw==}
     engines: {node: '>=24'}
 
   '@acid-cat/core-ts@0.24.0':
     resolution: {integrity: sha512-7bD4DvJsHoaRwqjkvdImI2JPZgSxGbSj8iwbnnmH3mXmVNkTkqUEYLhN6RY0wqk3fGPi0iAi4QYX0SXK6p1LYA==}
+    engines: {node: '>=24'}
+
+  '@acid-cat/core-ts@0.26.0':
+    resolution: {integrity: sha512-A4zHYo+Z480+YOzn62wZBj4DnnzEJlm37h5CGI5d5eodC7zs08IvXXVYFsuaKIQX6WBN/R5AVe5hodBWh8/cSg==}
     engines: {node: '>=24'}
 
   '@acid-cat/core-ts@0.27.2':
@@ -483,12 +503,20 @@ packages:
     resolution: {integrity: sha512-L0hj4TgUGuSLobw7vZ9UICIUVo8rUuMbtyW++srT6xvggw0pNkZqSPwvd1/o551OHu4Lk7ZCJSoNq2p/6Ijmqg==}
     engines: {node: '>=24'}
 
+  '@acid-cat/mcp-handshake@0.26.0':
+    resolution: {integrity: sha512-Yu1RbeHeUYQmLWBM3J9rgxN8Knq4wC8Vu1qdObwvFoezu5Gp/YROu8WF9zhT0CrMVk9tDju+lCCrlWu9kS7xeQ==}
+    engines: {node: '>=24'}
+
   '@acid-cat/mcp-handshake@0.27.2':
     resolution: {integrity: sha512-eQoMT4WMp0SF51Zz/mrC88+Ef+gWIm68KbuGy6WT9WBkfOyysxpwO40t7zr7kg5jpKOrh7CTmpJSdZfPJbu7Vw==}
     engines: {node: '>=24'}
 
   '@acid-cat/spec-ts@0.24.0':
     resolution: {integrity: sha512-70VXr6KiQUKDyAmZvuJgdU8OMHWn7bzqdA9o6FRAEvSIKoSVriM0GG8G20hNan60OSruERwu7T0SoFe0gH/7QA==}
+    engines: {node: '>=24'}
+
+  '@acid-cat/spec-ts@0.26.0':
+    resolution: {integrity: sha512-6n3An68rBOMn0PBTrTPcb5ksSiTv5Peyzi3+DBCO8aAA0+KWkVEzYMf0tQCb1sm+gM8x4mD7QAKVguuob2bb7A==}
     engines: {node: '>=24'}
 
   '@acid-cat/spec-ts@0.27.2':
@@ -819,6 +847,15 @@ packages:
 
   '@formatjs/icu-skeleton-parser@2.1.13':
     resolution: {integrity: sha512-IdAJ9NrHn7AF0zqncD9UpxQozTYyJtbwwrZnJMEKVxTcOOXtVkUb2XYTpNOGTAv58NCsk0rjRB9G+i2SvBmGAQ==}
+
+  '@hebilicious/cssforge-unplugin@0.1.4':
+    resolution: {integrity: sha512-bnsvkjbF8vuRnU1/jA7FwtrWH+HI5TEaZk3qzOp3UIzXQIR6zhKYS8MjVwg+LkldF4zzKBJenU3gNh3z6OpLCg==}
+    engines: {node: '>=24.0.0'}
+
+  '@hebilicious/cssforge@0.12.0':
+    resolution: {integrity: sha512-BdCygZE5okGuQ9JrjEu7bHSUdsEQvS7lW36x5sJJbaL/+Re4qOghAenWrM3s0m1deiL1sNuUucFXKBtx9ljf+Q==}
+    engines: {node: '>=24.0.0'}
+    hasBin: true
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -1625,6 +1662,10 @@ packages:
   character-entities@2.0.2:
     resolution: {integrity: sha512-shx7oQ0Awen/BRIdkjkvz54PnEEI/EjwXDSIZp86/KKdbafHh1Df/RYGBhn4hbe2+uKC9FnT5UCEdyPz3ai9hQ==}
 
+  chokidar@4.0.3:
+    resolution: {integrity: sha512-Qgzu8kfBvo+cA4962jnP1KkS6Dop5NS6g7R5LFYJr4b8Ub94PPQXUksCw9PvXoeXPRRddRNC5C1JQUR2SMGtnA==}
+    engines: {node: '>= 14.16.0'}
+
   chokidar@6.0.0:
     resolution: {integrity: sha512-Ec2Z7wpcKBiMpR7DxteoqS/sq5G5d2A4fpxzPv6+fD7xNNdrTghn7L11YwV5EN1B3i72Erc3XVT5FkWIDx90+A==}
     engines: {node: '>= 22.22'}
@@ -1646,6 +1687,9 @@ packages:
 
   collapse-white-space@2.1.0:
     resolution: {integrity: sha512-loKTxY1zCOuG4j9f6EPnuyyYkf58RnhhWTvRoZEokgB+WbdXehfjFviyOVYkqzEWz1Q5kRiZdBYS5SwxbQYwzw==}
+
+  colorjs.io@0.5.2:
+    resolution: {integrity: sha512-twmVoizEW7ylZSN32OgKdXRmo1qg+wT5/6C3xu5b9QsWzSFAhHLn2xd8ro0diCsKfCj1RdaTP/nrcW+vAoQPIw==}
 
   comma-separated-tokens@2.0.3:
     resolution: {integrity: sha512-Fu4hJdvzeylCfQPp9SGWidpzrMs7tTrlu6Vb8XGaRGck8QSNZJJp538Wrb60Lax4fPwR64ViY468OIUTbRlGZg==}
@@ -2209,6 +2253,10 @@ packages:
   quansync@1.0.0:
     resolution: {integrity: sha512-5xZacEEufv3HSTPQuchrvV6soaiACMFnq1H8wkVioctoH3TRha9Sz66lOxRwPK/qZj7HPiSveih9yAyh98gvqA==}
 
+  readdirp@4.1.2:
+    resolution: {integrity: sha512-GDhwkLfywWL2s6vEjyhri+eXmfH6j1L7JE27WhqLeYzoh/A3DBaYGEj2H/HFZCn/kMfim73FXxEJTw06WtxQwg==}
+    engines: {node: '>= 14.18.0'}
+
   readdirp@5.1.1:
     resolution: {integrity: sha512-Kko+Y5XQ6fM+Ce3dq3m9YGxnacYZYl9cA1wZjaF3Vbry2L3i1qVg8+CAgNPsXRArPMUMCaOR7oa9Nqntc43JKA==}
     engines: {node: '>= 20.19.0'}
@@ -2363,6 +2411,42 @@ packages:
     resolution: {integrity: sha512-xVToRh2CTmLk2HnEG7ac4rl1MJTT3RFkpS8B++/SnB0kXvuaavD+n3m/vrzyWQOdJNSZQACnbz01pnppbwV5BA==}
     engines: {node: '>=20.19.0'}
 
+  unplugin@3.4.0:
+    resolution: {integrity: sha512-9skdIFlCsPdFV7wUfZxNsFInlW+7nJmGu2gkTu0OUhF56aXGsHab9x52/QhdJ4lC7ZDPWTxbiC4ANqVlsuaW3w==}
+    engines: {node: ^20.19.0 || >=22.12.0}
+    peerDependencies:
+      '@farmfe/core': '*'
+      '@rsbuild/core': '*'
+      '@rspack/core': '*'
+      bun-types-no-globals: '*'
+      esbuild: '*'
+      rolldown: '*'
+      rollup: '*'
+      unloader: '*'
+      vite: '*'
+      webpack: '*'
+    peerDependenciesMeta:
+      '@farmfe/core':
+        optional: true
+      '@rsbuild/core':
+        optional: true
+      '@rspack/core':
+        optional: true
+      bun-types-no-globals:
+        optional: true
+      esbuild:
+        optional: true
+      rolldown:
+        optional: true
+      rollup:
+        optional: true
+      unloader:
+        optional: true
+      vite:
+        optional: true
+      webpack:
+        optional: true
+
   unplugin@3.7.0:
     resolution: {integrity: sha512-GrM2uq3DQo3hvLU2FjeYhooJ8BY9N6j1Fbzgx7Pta3VVJevsD3VP4dPjZkZOS0mLvN8w9zzr9OlP+31bSMyuLw==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -2398,6 +2482,9 @@ packages:
         optional: true
       webpack:
         optional: true
+
+  utopia-core@1.6.0:
+    resolution: {integrity: sha512-1t74XWRugoMxwbPufCBlBRBfp4ebwXh9dLRoEEywAroO3prOQUyGykX4G4o5kHyX5PbfB3Zly1AjP2epeq6ycA==}
 
   vaporpress@0.1.0:
     resolution: {integrity: sha512-xINQlbXt3gdUU19iNrJM/MZ5zZitLdbcQxxa/jCzZ4/AhnYe3xDGJZO3atEXF/Qb/XzxhEpHDnRhEy9tsK6npg==}
@@ -2585,6 +2672,8 @@ snapshots:
 
   '@acid-cat/catalog@0.24.0': {}
 
+  '@acid-cat/catalog@0.26.0': {}
+
   '@acid-cat/catalog@0.27.2': {}
 
   '@acid-cat/core-ts@0.24.0':
@@ -2592,6 +2681,13 @@ snapshots:
       '@acid-cat/catalog': 0.24.0
       '@acid-cat/mcp-handshake': 0.24.0
       '@acid-cat/spec-ts': 0.24.0
+
+  '@acid-cat/core-ts@0.26.0':
+    dependencies:
+      '@acid-cat/catalog': 0.26.0
+      '@acid-cat/mcp-handshake': 0.26.0
+      '@acid-cat/spec-ts': 0.26.0
+      yaml: 2.9.1
 
   '@acid-cat/core-ts@0.27.2':
     dependencies:
@@ -2604,11 +2700,17 @@ snapshots:
     dependencies:
       '@acid-cat/spec-ts': 0.24.0
 
+  '@acid-cat/mcp-handshake@0.26.0':
+    dependencies:
+      '@acid-cat/spec-ts': 0.26.0
+
   '@acid-cat/mcp-handshake@0.27.2':
     dependencies:
       '@acid-cat/spec-ts': 0.27.2
 
   '@acid-cat/spec-ts@0.24.0': {}
+
+  '@acid-cat/spec-ts@0.26.0': {}
 
   '@acid-cat/spec-ts@0.27.2': {}
 
@@ -2836,6 +2938,30 @@ snapshots:
       '@formatjs/icu-skeleton-parser': 2.1.13
 
   '@formatjs/icu-skeleton-parser@2.1.13': {}
+
+  '@hebilicious/cssforge-unplugin@0.1.4(esbuild@0.28.2)(rolldown@1.2.19)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(yaml@2.9.1))':
+    dependencies:
+      '@hebilicious/cssforge': 0.12.0
+      unplugin: 3.4.0(esbuild@0.28.2)(rolldown@1.2.19)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(yaml@2.9.1))
+    transitivePeerDependencies:
+      - '@farmfe/core'
+      - '@rsbuild/core'
+      - '@rspack/core'
+      - bun-types-no-globals
+      - esbuild
+      - rolldown
+      - rollup
+      - unloader
+      - vite
+      - webpack
+
+  '@hebilicious/cssforge@0.12.0':
+    dependencies:
+      '@acid-cat/core-ts': 0.26.0
+      chokidar: 4.0.3
+      colorjs.io: 0.5.2
+      utopia-core: 1.6.0
+      zod: 4.6.7
 
   '@img/colour@1.1.0': {}
 
@@ -3513,6 +3639,10 @@ snapshots:
 
   character-entities@2.0.2: {}
 
+  chokidar@4.0.3:
+    dependencies:
+      readdirp: 4.1.2
+
   chokidar@6.0.0:
     dependencies:
       readdirp: 5.1.1
@@ -3539,6 +3669,8 @@ snapshots:
       wrap-ansi: 9.0.2
 
   collapse-white-space@2.1.0: {}
+
+  colorjs.io@0.5.2: {}
 
   comma-separated-tokens@2.0.3: {}
 
@@ -4315,6 +4447,8 @@ snapshots:
 
   quansync@1.0.0: {}
 
+  readdirp@4.1.2: {}
+
   readdirp@5.1.1: {}
 
   rehype-minify-whitespace@6.0.2:
@@ -4541,6 +4675,16 @@ snapshots:
       pathe: 2.0.3
       picomatch: 4.0.7
 
+  unplugin@3.4.0(esbuild@0.28.2)(rolldown@1.2.19)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(yaml@2.9.1)):
+    dependencies:
+      '@jridgewell/remapping': 2.3.5
+      picomatch: 4.0.7
+      webpack-virtual-modules: 0.6.2
+    optionalDependencies:
+      esbuild: 0.28.2
+      rolldown: 1.2.19
+      vite: 8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(yaml@2.9.1)
+
   unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(yaml@2.9.1)):
     dependencies:
       '@jridgewell/remapping': 2.3.5
@@ -4551,6 +4695,8 @@ snapshots:
       esbuild: 0.28.2
       rolldown: 1.2.19
       vite: 8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(yaml@2.9.1)
+
+  utopia-core@1.6.0: {}
 
   vaporpress@0.1.0(@types/node@26.6.6)(rolldown@1.2.19)(supports-color@10.2.2)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(yaml@2.9.1))(vue@3.6.0-rc.17(typescript@7.0.2)):
     dependencies:

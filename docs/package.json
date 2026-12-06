@@ -10,6 +10,8 @@
   },
   "devDependencies": {
     "@fontsource/inter": "catalog:",
+    "@hebilicious/cssforge": "catalog:",
+    "@hebilicious/cssforge-unplugin": "catalog:",
     "@types/node": "catalog:",
     "@types/subset-font": "catalog:",
     "cf": "catalog:",

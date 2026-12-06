@@ -11,6 +11,8 @@ catalogMode: strict
 catalog:
   "@acid-cat/core-ts": 0.27.2
   "@fontsource/inter": 5.3.0
+  "@hebilicious/cssforge": 0.12.0
+  "@hebilicious/cssforge-unplugin": 0.1.4
   "@modelcontextprotocol/client": 2.4.0
   "@types/hast": 3.0.5
   "@types/node": 26.6.6
