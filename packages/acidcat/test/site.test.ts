@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { before, describe, test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { SkillsClient } from "@modelcontextprotocol/client/ext/skills";
 import { chromium } from "playwright";
 import { createBuilder } from "vite";
 import { serve } from "../../core/test/static-server.ts";
@@ -27,12 +28,18 @@ const build = async (mode: string): Promise<{ readonly fetch: Fetch | undefined;
 };
 
 const mcpClient = async (fetch: Fetch): Promise<Client> => {
-  const client = new Client({ name: "acidcat-test", version: "0.0.0" });
+  const client = new Client({ name: "acidcat-test", version: "0.0.0" }, { versionNegotiation: { mode: { pin: "2026-07-28" } } });
   await client.connect(new StreamableHTTPClientTransport(new URL("http://site.test/mcp"), { fetch: (url, init) => fetch(new Request(url, init)) }));
   return client;
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+
+const serverCard = async (fetch: Fetch): Promise<unknown> => {
+  const card: unknown = await (await fetch(new Request("http://site.test/.well-known/mcp/server-card.json"))).json();
+  assert.ok(isRecord(card));
+  return { name: card["name"], version: card["version"] };
+};
 
 let site: Fetch | undefined;
 let withCapability: Fetch | undefined;
@@ -79,8 +86,9 @@ describe("a site with the default plugin and no configuration", () => {
     assert.match(await catalog.text(), /"anchor": "http:\/\/site.test\/mcp"/);
     const ai = await get("/.well-known/ai-catalog.json");
     assert.match((await ai?.text()) ?? "", /"url": "http:\/\/site.test\/mcp\/server-card"/);
-    const card = await get("/.well-known/mcp/server-card.json");
-    assert.equal(card?.status, 200);
+    const acidcatPackage: unknown = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
+    assert.ok(isRecord(acidcatPackage));
+    assert.deepEqual(await serverCard(site), { name: "test.site/Fixture", version: acidcatPackage["version"] });
     const markdown = await get("/guide/", "text/markdown");
     assert.equal(markdown?.headers.get("Content-Type"), "text/markdown; charset=utf-8");
     assert.equal(await markdown.text(), "# Guide\n\n> How to brew tea.\n\nBrew the tea for three minutes.\n\n## Water\n\nUse water at 80 degrees.\n");
@@ -113,11 +121,18 @@ describe("a site with the default plugin and no configuration", () => {
   });
 });
 
-test("a capability of the site answers over MCP", async () => {
+test("a capability, a skill, and the name and version of the MCP server, from the options of the site", async () => {
   assert.ok(withCapability);
   const client = await mcpClient(withCapability);
   const result = await client.callTool({ name: "site.hello", arguments: { name: "Ada" } });
   assert.deepEqual(result.structuredContent, { greeting: "Hello Ada, the site has 3 pages." });
+  const skills = new SkillsClient(client);
+  const { skills: listed } = await skills.list();
+  assert.deepEqual(listed.map((skill) => skill.frontmatter.name), ["tea"]);
+  const [skill] = listed;
+  assert.ok(skill !== undefined);
+  assert.equal(new TextDecoder().decode((await skills.read(skill, "SKILL.md")).bytes), await readFile(join(fixture, "skills/tea/SKILL.md"), "utf8"));
+  assert.deepEqual(await serverCard(withCapability), { name: "test.site/tea-site", version: "2.0.0" });
   await client.close();
 });
 

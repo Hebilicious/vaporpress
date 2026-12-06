@@ -165,8 +165,8 @@ settings:
 catalogs:
   default:
     '@acid-cat/core-ts':
-      specifier: 0.24.0
-      version: 0.24.0
+      specifier: 0.27.2
+      version: 0.27.2
     '@fontsource/inter':
       specifier: 5.3.0
       version: 5.3.0
@@ -323,7 +323,7 @@ importers:
     dependencies:
       '@acid-cat/core-ts':
         specifier: 'catalog:'
-        version: 0.24.0
+        version: 0.27.2
       '@vaporpress/core':
         specifier: workspace:*
         version: link:../core
@@ -467,16 +467,32 @@ packages:
     resolution: {integrity: sha512-mf0Q8+C86XViiDMZLXI4MxBwIfHrAAIGYAv6CkVaNdNwwUiNcowiVqkiPb0f0MiIGJYuK0w5BTZuokzuky7gFA==}
     engines: {node: '>=24'}
 
+  '@acid-cat/catalog@0.27.2':
+    resolution: {integrity: sha512-MZLxe+aES5CnCjFaWBNY6jzvTMZQGEVbP7DlBhfbE31SlzWq0VKv6LPqORt4+fnEqiEsMfkmygH56tvx3Md5Tw==}
+    engines: {node: '>=24'}
+
   '@acid-cat/core-ts@0.24.0':
     resolution: {integrity: sha512-7bD4DvJsHoaRwqjkvdImI2JPZgSxGbSj8iwbnnmH3mXmVNkTkqUEYLhN6RY0wqk3fGPi0iAi4QYX0SXK6p1LYA==}
+    engines: {node: '>=24'}
+
+  '@acid-cat/core-ts@0.27.2':
+    resolution: {integrity: sha512-48+IcI8fY+RSEdlnbcExVVBmHUkD2TOLyCnw5SXVeCaI1ASfGerOnaPxwBv5e4HCbGmyPC+C6YgreF9FXRy9lQ==}
     engines: {node: '>=24'}
 
   '@acid-cat/mcp-handshake@0.24.0':
     resolution: {integrity: sha512-L0hj4TgUGuSLobw7vZ9UICIUVo8rUuMbtyW++srT6xvggw0pNkZqSPwvd1/o551OHu4Lk7ZCJSoNq2p/6Ijmqg==}
     engines: {node: '>=24'}
 
+  '@acid-cat/mcp-handshake@0.27.2':
+    resolution: {integrity: sha512-eQoMT4WMp0SF51Zz/mrC88+Ef+gWIm68KbuGy6WT9WBkfOyysxpwO40t7zr7kg5jpKOrh7CTmpJSdZfPJbu7Vw==}
+    engines: {node: '>=24'}
+
   '@acid-cat/spec-ts@0.24.0':
     resolution: {integrity: sha512-70VXr6KiQUKDyAmZvuJgdU8OMHWn7bzqdA9o6FRAEvSIKoSVriM0GG8G20hNan60OSruERwu7T0SoFe0gH/7QA==}
+    engines: {node: '>=24'}
+
+  '@acid-cat/spec-ts@0.27.2':
+    resolution: {integrity: sha512-ZbUykAbKHCcyG0bg3EZybIuW4tN6o2dGV+1OX9BLvj/pfbk+uwEsqmEcs8O0OzmjwVgpGHYI/Y/zr1aVMkLBIw==}
     engines: {node: '>=24'}
 
   '@babel/helper-string-parser@7.29.15':
@@ -2569,17 +2585,32 @@ snapshots:
 
   '@acid-cat/catalog@0.24.0': {}
 
+  '@acid-cat/catalog@0.27.2': {}
+
   '@acid-cat/core-ts@0.24.0':
     dependencies:
       '@acid-cat/catalog': 0.24.0
       '@acid-cat/mcp-handshake': 0.24.0
       '@acid-cat/spec-ts': 0.24.0
 
+  '@acid-cat/core-ts@0.27.2':
+    dependencies:
+      '@acid-cat/catalog': 0.27.2
+      '@acid-cat/mcp-handshake': 0.27.2
+      '@acid-cat/spec-ts': 0.27.2
+      yaml: 2.9.1
+
   '@acid-cat/mcp-handshake@0.24.0':
     dependencies:
       '@acid-cat/spec-ts': 0.24.0
 
+  '@acid-cat/mcp-handshake@0.27.2':
+    dependencies:
+      '@acid-cat/spec-ts': 0.27.2
+
   '@acid-cat/spec-ts@0.24.0': {}
+
+  '@acid-cat/spec-ts@0.27.2': {}
 
   '@babel/helper-string-parser@7.29.15': {}
 

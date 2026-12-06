@@ -289,7 +289,7 @@ The routes need an adapter. A static host serves only the files and the WebMCP t
 
 The plugin [`site-files`](#site-files) writes `llms.txt`, `llms-full.txt` and the Markdown of each page.
 
-To add a capability, write a module of capabilities, and give it to the plugin: [A capability of the site](../acidcat/README.md#a-capability-of-the-site) shows the module and the Vite configuration. To turn the plugin off, use `disablePlugins: ["acidcat"]`. The build then has no agent route, no agent file and no agent script.
+To add a capability, write a module of capabilities, and give it to the plugin: [A capability of the site](../acidcat/README.md#a-capability-of-the-site) shows the module and the Vite configuration. To serve agent skills over MCP, or to set the name and the version of the MCP server, give them to the plugin: see [The MCP server](../acidcat/README.md#the-mcp-server). To turn the plugin off, use `disablePlugins: ["acidcat"]`. The build then has no agent route, no agent file and no agent script.
 
 ## Site files
 
@@ -468,6 +468,7 @@ On the first page of a visit, the script of the page does not hold the static HT
 | `vaporpress/vite` | `vaporpress(options)` | The Vite plugins: Markdown pages, Vue in Vapor mode, routes from files, data modules, the dev server and the static build |
 | | `definePlugin(plugin)`, `VaporpressPlugin`, `RouteHandler` | A plugin of the site. See [Plugins](#plugins) |
 | | `acidcat(options)`, `defaultPlugins` | The default plugin for agents, and the list of the default plugins. See [Agents](#agents) |
+| | `readSkill(directory)` | The files of an agent skill, for the option `skills` of `acidcat`. See [The MCP server](../acidcat/README.md#the-mcp-server) |
 | | `siteFiles(options)` | The default plugin that writes the sitemap, `robots.txt`, `llms.txt`, the Markdown and the social card of each page, and adds the head links. See [Site files](#site-files) |
 | | `inlineScript(file)` | Bundles a module and its imports into one inline `<script>` element, for the head of a page. See [A control that answers before hydration](#a-control-that-answers-before-hydration) |
 | `vaporpress/client` | `defineSite(site)` | The site: `layout`, `title`, `head`, `scrollBehavior` and `enhance({ app, router })` |

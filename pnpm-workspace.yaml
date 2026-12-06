@@ -9,7 +9,7 @@ allowBuilds:
 # Strict mode makes `pnpm add` write the version here and `catalog:` in the package.
 catalogMode: strict
 catalog:
-  "@acid-cat/core-ts": 0.24.0
+  "@acid-cat/core-ts": 0.27.2
   "@fontsource/inter": 5.3.0
   "@modelcontextprotocol/client": 2.4.0
   "@types/hast": 3.0.5
@@ -54,6 +54,10 @@ minimumReleaseAgeExclude:
   - "@acid-cat/core-ts@0.24.0"
   - "@acid-cat/mcp-handshake@0.24.0"
   - "@acid-cat/spec-ts@0.24.0"
+  - "@acid-cat/catalog@0.27.2"
+  - "@acid-cat/core-ts@0.27.2"
+  - "@acid-cat/mcp-handshake@0.27.2"
+  - "@acid-cat/spec-ts@0.27.2"
   - "@vaporpress/acidcat@0.1.0"
   - "@vaporpress/cloudflare@0.1.0"
   - "@vaporpress/core@0.1.0"

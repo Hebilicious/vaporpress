@@ -69,7 +69,7 @@ CI runs `moon run verify` on each pull request and on each push to `main`.
 `moon run acidcat:test` runs `packages/acidcat/test/site.test.ts`. It builds `test/fixture/`, a site whose default plugins are `acidcat` and `site-files`, three times, with the Vite modes `production`, `capability` and `off`:
 
 - With no configuration: an MCP client lists the three tools of the pages, reads a page and searches. The HTTP surface lists the pages. The worker gives the discovery files and the Markdown of a page for `Accept: text/markdown`. `llms.txt` links the MCP server and the HTTP API. In Chromium with `--enable-features=WebMCP`, the page registers the three tools.
-- With a capability of the site: an MCP client calls it.
+- With the options of the site: an MCP client calls a capability of the site, lists the skill of `test/fixture/skills/tea/` and reads its `SKILL.md`, and the Server Card has the name and the version of the options. With no options, the Server Card has the title of the site and the version of `@vaporpress/acidcat`.
 - With the plugin turned off: the build has no `worker` environment, no `content.json` and no script that uses `modelContext`.
 
 `moon run core:typecheck` type-checks the sources and the tests. `moon run vaporpress:test` checks that the default plugins are `acidcat` and `site-files`, and that `disablePlugins` accepts only the names of the default plugins of the package.
@@ -115,7 +115,7 @@ The routes are the routes of `vue-router/unplugin`: each page is a dynamic impor
 
 **Rejected: a vaporpress plugin is a Vite plugin with an `api.vaporpress` object.** The framework sees the Vite plugins only in `configResolved`, after the `config` hook must declare the `worker` environment. So the framework must walk the raw, nested and async `plugins` list of the Vite configuration to know if a route exists, and a site turns a default plugin off by a filter on an array of Vite plugins. The code fights the order of the hooks of Vite.
 
-**Chosen: the worker routes are a third environment of Vite, with a web-standard fetch handler.** The Environment API builds and runs each environment with its own conditions and its own module graph. The build turns code splitting off for `worker`, so `worker.js` is one file. Its only imports are the built-in modules of the runtime that an adapter keeps, such as `cloudflare:workers`. An adapter takes it as it is. The dev server runs the same entry through the module runner, with hot updates.
+**Chosen: the worker routes are a third environment of Vite, with a web-standard fetch handler.** The Environment API builds and runs each environment with its own conditions and its own module graph. The build turns code splitting off for `worker`, so `worker.js` is one file. Its only imports are the built-in modules of the runtime that an adapter keeps, such as `cloudflare:workers`. An adapter takes it as it is. The dev server runs the same entry through the module runner, with hot updates. Only the build bundles every dependency (`resolve.noExternal: true`). In dev, Vite leaves the JavaScript of `node_modules` to Node, because the module runner evaluates only ES modules and a dependency such as `yaml` is CommonJS.
 
 **Chosen: `handle(request, env, ctx)` gives the bindings and the execution context of the platform to each route, with the type `unknown`.** The framework does not know a platform, so the adapter or the site checks the values. [Plugins](packages/core/README.md#plugins) tells the values in dev.
 

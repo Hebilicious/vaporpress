@@ -1,6 +1,7 @@
 import { httpHandler, mcpHandler, mcpHandshake } from "@acid-cat/core-ts";
 import capabilities from "virtual:vaporpress-acidcat/capabilities";
 import content from "virtual:vaporpress-acidcat/content";
+import server from "virtual:vaporpress-acidcat/mcp";
 import type { RouteHandler } from "@vaporpress/core/vite";
 import { agentTarget, normalizePath, siteApp } from "./app.ts";
 
@@ -8,9 +9,9 @@ const mcpPath = "/mcp";
 const apiBase = "/api";
 const serverCardPath = `${mcpPath}/server-card`;
 
-const app = siteApp(content, capabilities);
+const app = siteApp(content, capabilities, server.skills);
 const context = { content };
-const mcp = mcpHandshake(mcpHandler(app, { name: "vaporpress-site", version: "1.0.0", target: agentTarget, allowedOrigins: [], context }));
+const mcp = mcpHandshake(mcpHandler(app, { name: server.name ?? content.title, version: server.version, target: agentTarget, allowedOrigins: [], context }));
 const http = httpHandler(app, { target: agentTarget, base: apiBase, allowedOrigins: [], context });
 
 const json = (body: object, contentType: string): Response =>
