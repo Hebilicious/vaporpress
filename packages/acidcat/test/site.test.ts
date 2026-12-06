@@ -91,14 +91,20 @@ describe("a site with the default plugin and no configuration", () => {
     assert.deepEqual(await serverCard(site), { name: "test.site/Fixture", version: acidcatPackage["version"] });
     const markdown = await get("/guide/", "text/markdown");
     assert.equal(markdown?.headers.get("Content-Type"), "text/markdown; charset=utf-8");
+    assert.equal(markdown.headers.get("Cache-Control"), "public, max-age=0, must-revalidate");
     assert.equal(await markdown.text(), "# Guide\n\n> How to brew tea.\n\nBrew the tea for three minutes.\n\n## Water\n\nUse water at 80 degrees.\n");
+    const tag = markdown.headers.get("ETag");
+    assert.match(tag ?? "", /^"[0-9a-f]{64}"$/);
+    const unchanged = await site(new Request("http://site.test/guide/", { headers: { Accept: "text/markdown", "If-None-Match": `W/${tag}` } }));
+    assert.equal(unchanged.status, 304);
+    assert.equal(unchanged.headers.get("ETag"), tag);
     assert.equal((await get("/guide/", "text/html"))?.status, 404);
     const plain = await get("/plain/", "text/markdown");
     assert.equal(await plain?.text(), "# Actual heading\n\n> A page whose layout marks no content.\n\nA paragraph with **bold** text.\n\n## Second heading\n\nThe end of the page.\n");
   });
 
-  test("llms.txt of the site links the MCP server and the HTTP API", async () => {
-    assert.match(await readFile(join(fixture, "dist/production/llms.txt"), "utf8"), /\n## For agents\n\n- \[MCP server\]\(\/mcp\): .*\n- \[HTTP API\]\(\/api\/capabilities\)/);
+  test("llms.txt of the site links the MCP server, its Server Card and the HTTP API", async () => {
+    assert.match(await readFile(join(fixture, "dist/production/llms.txt"), "utf8"), /\n## For agents\n\n- \[MCP server\]\(\/mcp\): .*\n- \[MCP Server Card\]\(\/mcp\/server-card\): .*\n- \[HTTP API\]\(\/api\/capabilities\)/);
   });
 
   test("a browser with WebMCP gets the three tools of the pages", async (t) => {
@@ -121,7 +127,7 @@ describe("a site with the default plugin and no configuration", () => {
   });
 });
 
-test("a capability, a skill, and the name and version of the MCP server, from the options of the site", async () => {
+test("a capability, a skill in the MCP server and in llms.txt, and the name and version of the MCP server, from the options of the site", async () => {
   assert.ok(withCapability);
   const client = await mcpClient(withCapability);
   const result = await client.callTool({ name: "site.hello", arguments: { name: "Ada" } });
@@ -133,6 +139,7 @@ test("a capability, a skill, and the name and version of the MCP server, from th
   assert.ok(skill !== undefined);
   assert.equal(new TextDecoder().decode((await skills.read(skill, "SKILL.md")).bytes), await readFile(join(fixture, "skills/tea/SKILL.md"), "utf8"));
   assert.deepEqual(await serverCard(withCapability), { name: "test.site/tea-site", version: "2.0.0" });
+  assert.match(await readFile(join(fixture, "dist/capability/llms.txt"), "utf8"), /\n- \[Agent skills\]\(\/mcp\): the skills tea, through the MCP skills extension/);
   await client.close();
 });
 

@@ -28,6 +28,8 @@ The app serves the capabilities to the target `agents` on three surfaces:
 
 The build writes `/content.json` into the folder of the build: the title, the description and the Markdown of each page. The WebMCP tools read it. The default plugin `site-files` writes `llms.txt`, `llms-full.txt` and the Markdown of each page: see [Site files](../vaporpress/README.md#site-files).
 
+The plugin adds a section `## For agents` to `llms.txt`. It links the MCP server, its Server Card at `/mcp/server-card`, and the HTTP API. When the site gives `skills`, the section also names each skill, which the MCP server lists with the MCP skills extension.
+
 The worker routes answer these requests:
 
 | Request | Response |
@@ -37,7 +39,7 @@ The worker routes answer these requests:
 | `/.well-known/mcp/server-card.json` | The Server Card of the MCP server |
 | `/.well-known/api-catalog` | The API Catalog of RFC 9727, with a link to the catalog of the HTTP surface and to the Server Card |
 | `/.well-known/ai-catalog.json` | An AI Catalog with one entry: the Server Card |
-| A `GET` or `HEAD` request for a page with `Accept: text/markdown` | The Markdown of the page, with `Vary: Accept`. When the client prefers HTML, the route gives the request to the next route |
+| A `GET` or `HEAD` request for a page with `Accept: text/markdown` | The Markdown of the page, with `Vary: Accept`, `Cache-Control: public, max-age=0, must-revalidate` and an `ETag` from the SHA-256 digest of the Markdown. A request whose `If-None-Match` has that `ETag` gets `304 Not Modified`. When the client prefers HTML, the route gives the request to the next route |
 
 The routes need an adapter. [The worker environment](../core/README.md#the-worker-environment) tells what an adapter gets.
 

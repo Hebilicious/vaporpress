@@ -41,6 +41,16 @@ const skillsSource = (skills: Skills): string =>
     .map(([name, files]) => `${JSON.stringify(name)}: {${Object.entries(files).map(([path, data]) => `${JSON.stringify(path)}: ${fileSource(data)}`).join(", ")}}`)
     .join(", ")}}`;
 
+const agentsSection = (skills: readonly string[]): string =>
+  [
+    "## For agents",
+    "",
+    "- [MCP server](/mcp): the pages of this site as MCP tools.",
+    "- [MCP Server Card](/mcp/server-card): the name, the version and the endpoint of the MCP server.",
+    ...(skills.length === 0 ? [] : [`- [Agent skills](/mcp): the skills ${skills.join(", ")}, through the MCP skills extension of the MCP server (\`skills/list\`, \`skills/get\`).`]),
+    "- [HTTP API](/api/capabilities): the same capabilities over HTTP. The catalog is at /api/catalog.",
+  ].join("\n");
+
 /** Serves the pages of the site to agents over WebMCP, MCP and HTTP. */
 export const acidcat = (options: AcidCatOptions = {}): VaporpressPlugin => {
   let root = process.cwd();
@@ -49,7 +59,7 @@ export const acidcat = (options: AcidCatOptions = {}): VaporpressPlugin => {
     name: "acidcat",
     enhance: source("enhance.ts"),
     routes: [{ path: "/*", module: source("worker.ts") }],
-    llms: "## For agents\n\n- [MCP server](/mcp): the pages of this site as MCP tools.\n- [HTTP API](/api/capabilities): the same capabilities over HTTP. The catalog is at /api/catalog.",
+    llms: agentsSection(Object.keys(options.skills ?? {})),
     files: ({ pages }) => {
       content = siteContent(pages);
       return [{ path: contentPath, content: JSON.stringify(content) }];
