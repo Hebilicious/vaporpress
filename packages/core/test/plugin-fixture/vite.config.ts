@@ -58,7 +58,7 @@ export default defineConfig(({ mode }) => ({
     ...(mode === "strict" ? {} : { site }),
     extraPages: () => extraPages[mode] ?? [],
     transformHtml: (html, page) => (page.path.startsWith("/guide/callout") ? html.replace("</main>", "<p>Written by transformHtml.</p></main>") : html),
-    plugins: mode === "custom" || mode === "strict" || mode === "images" || mode === "off" ? sitePlugins[mode] : [siteFiles({ contentSignal: { search: true, "ai-train": false } })],
+    plugins: mode === "custom" || mode === "strict" || mode === "images" || mode === "off" ? sitePlugins[mode] : [siteFiles({ contentSignal: { search: true, "ai-train": false }, llmsSections: { "/guide/": "Guides" } })],
     disablePlugins: mode === "off" ? ["fixture-off", "site-files"] : ["fixture-off"],
   }),
 }));

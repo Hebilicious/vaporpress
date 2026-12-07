@@ -316,6 +316,7 @@ To give options to the plugin, give a new instance of it to `plugins`. The plugi
 | `cards` | `true` | With `false`, the build renders no social card, and a page with no other image has no image tags. See [Social cards](#social-cards) |
 | `image` | none | A module, relative to the root of Vite, that gives the image and the alt text of the social card of a page. See [Social cards](#social-cards) |
 | `contentSignal` | none | The values of the `Content-Signal` line of `robots.txt`, such as `{ search: true, "ai-input": true, "ai-train": false }` |
+| `llmsSections` | none | The heading of each section of `llms.txt`, by the prefix of the section. See [`llms.txt`](#llmstxt) |
 | `strict` | `false` | The build fails when the check of the head finds a problem |
 
 The build writes these files into the folder of the build. The dev server serves them too:
@@ -335,8 +336,8 @@ A file in the public folder of Vite (`public/`) replaces the file that the plugi
 
 `llms.txt` has these parts, in this order:
 
-1. The summary of the site: the Markdown of the homepage up to its first heading after the title. It starts with the title of the homepage as an `h1` and its description as a quote. Write the introduction of the site before the first `##` heading of the homepage.
-2. One list for each section of the site, in the order of the pages. A section holds the pages whose URL starts with the same first segment, such as `/guide/` and `/guide/setup/`. Its heading is the title of its index page, such as the page `/guide/`, or else the segment. The index page comes first. The homepage is in no list. Each item links to the Markdown of the page, with its description.
+1. The summary of the site: the title of the homepage as an `h1`, its description as a quote, then the Markdown of the homepage up to its first `##` heading. An `h1` of the homepage that repeats its title is not in the summary. Other content before the first `##` heading stays, such as the text of a hero section. Write the introduction of the site before the first `##` heading of the homepage.
+2. One list for each section of the site, in the order of the pages. A section holds the pages whose URL starts with the same first segment, such as `/guide/` and `/guide/setup/`. Its heading is the value of its prefix in the option `llmsSections`, such as `siteFiles({ llmsSections: { "/guide/": "Guides" } })`. Without a value, the heading is the title of its index page, such as the page `/guide/`, or else the segment. The index page comes first. The homepage is in no list. Each item links to the Markdown of the page, with its description.
 3. The `llms` section of each plugin, in the order of the plugins, such as the links of [`acidcat`](#agents) to its MCP server and its HTTP API. To add a section of the site, give a plugin with only `name` and `llms` to `plugins`: `definePlugin({ name: "llms-links", llms: "## Links\n\n- [Repository](https://github.com/me/docs)" })`.
 4. `## Optional`, with the link to `llms-full.txt`.
 
