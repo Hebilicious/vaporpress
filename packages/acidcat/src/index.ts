@@ -4,12 +4,15 @@ import { fileURLToPath } from "node:url";
 import type { Skills } from "@acid-cat/core-ts";
 import { definePlugin } from "@vaporpress/core/vite";
 import type { VaporpressPlugin } from "@vaporpress/core/vite";
-import { contentPath } from "./app.ts";
-import type { SiteContent } from "./app.ts";
+import { contentPath, skillsIndexPath } from "./app.ts";
+import type { AiCatalogOptions, ServiceDocs, SiteContent } from "./app.ts";
 import { siteContent } from "./files.ts";
+import { agentSkillFiles, skillDescription } from "./skills.ts";
 import { z } from "zod";
 
 export { readSkill } from "@acid-cat/core-ts/node";
+export { readSkills } from "./skills.ts";
+export type { AiCatalogEntry, AiCatalogOptions, ServiceDocs } from "./app.ts";
 
 export interface AcidCatOptions {
   /** A module whose default export is the list of the capabilities of the site, from `defineCapabilities`. The path is relative to the root of the site. */
@@ -20,6 +23,10 @@ export interface AcidCatOptions {
   readonly name?: string;
   /** The version of the MCP server. The default is the version in the `package.json` of the site, or else the version of `@vaporpress/acidcat`. */
   readonly version?: string;
+  /** The documentation for humans of the site, of the HTTP API and of the MCP server. The `Link` header and the API Catalog link it with `service-doc`. */
+  readonly serviceDocs?: ServiceDocs;
+  /** The display names, the descriptions and the representative queries of the AI Catalog. */
+  readonly aiCatalog?: AiCatalogOptions;
 }
 
 const capabilitiesModule = "virtual:vaporpress-acidcat/capabilities";
@@ -47,7 +54,12 @@ const agentsSection = (skills: readonly string[]): string =>
     "",
     "- [MCP server](/mcp): the pages of this site as MCP tools.",
     "- [MCP Server Card](/mcp/server-card): the name, the version and the endpoint of the MCP server.",
-    ...(skills.length === 0 ? [] : [`- [Agent skills](/mcp): the skills ${skills.join(", ")}, through the MCP skills extension of the MCP server (\`skills/list\`, \`skills/get\`).`]),
+    ...(skills.length === 0
+      ? []
+      : [
+          `- [Agent skills](/mcp): the skills ${skills.join(", ")}, through the MCP skills extension of the MCP server (\`skills/list\`, \`skills/get\`).`,
+          `- [Agent Skills index](${skillsIndexPath}): the same skills as archives, for Agent Skills discovery.`,
+        ]),
     "- [HTTP API](/api/capabilities): the same capabilities over HTTP. The catalog is at /api/catalog.",
   ].join("\n");
 
@@ -55,14 +67,17 @@ const agentsSection = (skills: readonly string[]): string =>
 export const acidcat = (options: AcidCatOptions = {}): VaporpressPlugin => {
   let root = process.cwd();
   let content: SiteContent | undefined;
+  let sitemap = false;
+  const skills = options.skills ?? {};
   return definePlugin({
     name: "acidcat",
     enhance: source("enhance.ts"),
     routes: [{ path: "/*", module: source("worker.ts") }],
-    llms: agentsSection(Object.keys(options.skills ?? {})),
-    files: ({ pages }) => {
+    llms: agentsSection(Object.keys(skills)),
+    files: ({ pages, site }) => {
       content = siteContent(pages);
-      return [{ path: contentPath, content: JSON.stringify(content) }];
+      sitemap = site !== undefined;
+      return [{ path: contentPath, content: JSON.stringify(content) }, ...agentSkillFiles(skills)];
     },
     vite: {
       name: "vaporpress:acidcat",
@@ -81,7 +96,15 @@ export const acidcat = (options: AcidCatOptions = {}): VaporpressPlugin => {
         }
         if (id === resolvedMcpModule) {
           const version = options.version ?? packageVersion(join(root, "package.json")) ?? packageVersion(fileURLToPath(new URL("../package.json", import.meta.url)));
-          return `export default { name: ${JSON.stringify(options.name ?? null)}, version: ${JSON.stringify(version)}, skills: ${skillsSource(options.skills ?? {})} };`;
+          const server = {
+            name: options.name ?? null,
+            version,
+            serviceDocs: options.serviceDocs ?? {},
+            sitemap,
+            aiCatalog: options.aiCatalog ?? {},
+            skillDescriptions: Object.fromEntries(Object.entries(skills).map(([name, files]) => [name, skillDescription(name, files)])),
+          };
+          return `export default { ...${JSON.stringify(server)}, skills: ${skillsSource(skills)} };`;
         }
         if (id !== resolvedCapabilitiesModule) return undefined;
         if (options.capabilities === undefined) return "export default [];";

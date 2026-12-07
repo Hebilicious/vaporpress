@@ -68,8 +68,8 @@ CI runs `moon run verify` on each pull request and on each push to `main`.
 
 `moon run acidcat:test` runs `packages/acidcat/test/site.test.ts`. It builds `test/fixture/`, a site whose default plugins are `acidcat` and `site-files`, three times, with the Vite modes `production`, `capability` and `off`:
 
-- With no configuration: an MCP client lists the three tools of the pages, reads a page and searches. The HTTP surface lists the pages. The worker gives the discovery files, and the Markdown of a page for `Accept: text/markdown` with its `ETag` and `Cache-Control`, and a 304 response for `If-None-Match`. `llms.txt` links the MCP server, its Server Card and the HTTP API. In Chromium with `--enable-features=WebMCP`, the page registers the three tools.
-- With the options of the site: an MCP client calls a capability of the site, lists the skill of `test/fixture/skills/tea/` and reads its `SKILL.md`, `llms.txt` names the skill, and the Server Card has the name and the version of the options. With no options, the Server Card has the title of the site and the version of `@vaporpress/acidcat`.
+- With no configuration: an MCP client lists the three tools of the pages, reads a page and searches. The HTTP surface lists the pages. The worker gives the discovery files with their CORS and `Cache-Control` headers, a 302 redirect from `/api` and `/api/`, and the Markdown of a page for `Accept: text/markdown` with its `ETag` and `Cache-Control`, and a 304 response for `If-None-Match`. With a test `ASSETS` binding that reads the folder of the build, an HTML page has `Vary: Accept` and the `Link` header with its Markdown, and `/404` has no Markdown link. `llms.txt` links the MCP server, its Server Card and the HTTP API. In Chromium with `--enable-features=WebMCP`, the page registers the three tools.
+- With the options of the site: an MCP client calls a capability of the site, lists the skill that `readSkills` reads from `test/fixture/skills/` and reads its `SKILL.md`, `llms.txt` names the skill and links the Agent Skills index, and the Server Card has the name and the version of the options. The index has the digest of the archive, and the archive holds the `SKILL.md`. The `Link` header has the `service-doc`, the skills index and the sitemap, and the API Catalog and the AI Catalog have the values of `serviceDocs` and `aiCatalog`. With no options, the Server Card has the title of the site and the version of `@vaporpress/acidcat`.
 - With the plugin turned off: the build has no `worker` environment, no `content.json` and no script that uses `modelContext`.
 
 `moon run core:typecheck` type-checks the sources and the tests. `moon run vaporpress:test` checks that the default plugins are `acidcat` and `site-files`, and that `disablePlugins` accepts only the names of the default plugins of the package.
@@ -128,6 +128,14 @@ The routes are the routes of `vue-router/unplugin`: each page is a dynamic impor
 **Chosen: `@vaporpress/acidcat` is one plugin with one catch-all route (`/*`).** The route answers `/mcp`, `/api/*`, the discovery files, and a request for Markdown, and gives every other request to the next route with `undefined`. The capabilities read the pages from the content that `files` computes. `files` writes it to `content.json`, which the page fetches for WebMCP, and keeps it for the virtual module `virtual:vaporpress-acidcat/content`, which the worker bundles. The module of the capabilities of the site comes through the virtual module `virtual:vaporpress-acidcat/capabilities`, which the worker and the WebMCP chunk both import.
 
 **Rejected: one route for each path, and a context that fetches `content.json` at run time.** It gives the same behavior with more routes, and the worker needs a way to read the static files, such as the `ASSETS` binding of Cloudflare.
+
+**Chosen: the route adds `Vary: Accept` and the `Link` header to the HTML that the `ASSETS` binding gives.** The route already answers a page with Markdown or HTML by `Accept`, so the HTML answer must vary too, and only the worker can add headers. With no `ASSETS`, the route gives the request to the next route, as before. A `HEAD` request to `ASSETS` tells if the Markdown of the page exists, so the `Link` header has no `alternate` for the 404 page or when `site-files` is off.
+
+**Rejected: bundle the HTML of each page into the worker.** The worker gets bigger with each page, and it duplicates the files that the host serves.
+
+**Chosen: flat options next to `skills`, `name` and `version`: `serviceDocs` and `aiCatalog`.** Each option names the document or the link relation that it sets, and each value that the plugin can take from the site (the title, the description, the description of a skill) is a default.
+
+**Rejected: one `discovery` option that holds the values of each document.** It nests one more level for the same values, and a site that sets only the links of the documentation writes the extra level too.
 
 ### Site files
 

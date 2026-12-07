@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
-import { access, readdir, readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { access, readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { before, describe, test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { gunzipSync } from "node:zlib";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { SkillsClient } from "@modelcontextprotocol/client/ext/skills";
 import { chromium } from "playwright";
@@ -12,7 +14,7 @@ import { serve } from "../../core/test/static-server.ts";
 const fixture = fileURLToPath(new URL("./fixture/", import.meta.url));
 const pageTools = ["site.pages.list", "site.pages.read", "site.pages.search"];
 
-type Fetch = (request: Request) => Promise<Response>;
+type Fetch = (request: Request, env?: unknown) => Promise<Response>;
 
 const isFetchHandler = (value: unknown): value is { readonly fetch: Fetch } => typeof value === "object" && value !== null && "fetch" in value && typeof value.fetch === "function";
 
@@ -24,7 +26,7 @@ const build = async (mode: string): Promise<{ readonly fetch: Fetch | undefined;
   const worker: unknown = await import(`${pathToFileURL(join(fixture, "node_modules/.vaporpress/worker/worker.js")).href}?${mode}`);
   const handler: unknown = typeof worker === "object" && worker !== null && "default" in worker ? worker.default : undefined;
   assert.ok(isFetchHandler(handler));
-  return { fetch: (request) => handler.fetch(request), hasWorker };
+  return { fetch: (request, env) => handler.fetch(request, env), hasWorker };
 };
 
 const mcpClient = async (fetch: Fetch): Promise<Client> => {
@@ -40,6 +42,26 @@ const serverCard = async (fetch: Fetch): Promise<unknown> => {
   assert.ok(isRecord(card));
   return { name: card["name"], version: card["version"] };
 };
+
+const isFile = async (path: string): Promise<boolean> => (await stat(path).catch(() => undefined))?.isFile() ?? false;
+
+const assets = (mode: string) => ({
+  ASSETS: {
+    fetch: async (request: Request): Promise<Response> => {
+      const path = join(fixture, "dist", mode, new URL(request.url).pathname);
+      for (const file of [path, join(path, "index.html"), `${path}.html`]) if (await isFile(file)) return new Response(request.method === "HEAD" ? null : await readFile(file), { headers: { "Content-Type": "text/html" } });
+      return new Response("Not Found", { status: 404 });
+    },
+  },
+});
+
+const pageHeaders = async (fetch: Fetch, mode: string, path: string): Promise<{ readonly vary: string | null; readonly link: string[] }> => {
+  const response = await fetch(new Request(`http://site.test${path}`, { headers: { Accept: "text/html" } }), assets(mode));
+  assert.equal(response.status, 200);
+  return { vary: response.headers.get("Vary"), link: (response.headers.get("Link") ?? "").split(", ") };
+};
+
+const documentLinks = ['</.well-known/api-catalog>; rel="api-catalog"', '</api/catalog>; rel="service-desc"; type="application/json"', '</mcp/server-card>; rel="service-desc"; type="application/mcp-server-card+json"'];
 
 let site: Fetch | undefined;
 let withCapability: Fetch | undefined;
@@ -83,6 +105,8 @@ describe("a site with the default plugin and no configuration", () => {
     const get = (path: string, accept = "*/*") => site?.(new Request(`http://site.test${path}`, { headers: { Accept: accept } }));
     const catalog = await get("/.well-known/api-catalog");
     assert.equal(catalog?.headers.get("Content-Type"), "application/linkset+json");
+    assert.equal(catalog.headers.get("Access-Control-Allow-Origin"), "*");
+    assert.equal(catalog.headers.get("Cache-Control"), "public, max-age=3600");
     assert.match(await catalog.text(), /"anchor": "http:\/\/site.test\/mcp"/);
     const ai = await get("/.well-known/ai-catalog.json");
     assert.match((await ai?.text()) ?? "", /"url": "http:\/\/site.test\/mcp\/server-card"/);
@@ -101,6 +125,20 @@ describe("a site with the default plugin and no configuration", () => {
     assert.equal((await get("/guide/", "text/html"))?.status, 404);
     const plain = await get("/plain/", "text/markdown");
     assert.equal(await plain?.text(), "# Actual heading\n\n> A page whose layout marks no content.\n\nA paragraph with **bold** text.\n\n## Second heading\n\nThe end of the page.\n");
+  });
+
+  test("an HTML page varies on Accept and links the discovery documents and its Markdown, and /api redirects to the capabilities", async () => {
+    assert.ok(site);
+    assert.deepEqual(await pageHeaders(site, "production", "/guide/"), {
+      vary: "Accept",
+      link: [...documentLinks, '</llms.txt>; rel="describedby"; type="text/plain"', '</guide/index.md>; rel="alternate"; type="text/markdown"'],
+    });
+    assert.deepEqual((await pageHeaders(site, "production", "/404")).link, [...documentLinks, '</llms.txt>; rel="describedby"; type="text/plain"']);
+    for (const path of ["/api", "/api/"]) {
+      const redirect = await site(new Request(`http://site.test${path}`));
+      assert.equal(redirect.status, 302);
+      assert.equal(redirect.headers.get("Location"), "http://site.test/api/capabilities");
+    }
   });
 
   test("llms.txt of the site links the MCP server, its Server Card and the HTTP API", async () => {
@@ -139,8 +177,47 @@ test("a capability, a skill in the MCP server and in llms.txt, and the name and 
   assert.ok(skill !== undefined);
   assert.equal(new TextDecoder().decode((await skills.read(skill, "SKILL.md")).bytes), await readFile(join(fixture, "skills/tea/SKILL.md"), "utf8"));
   assert.deepEqual(await serverCard(withCapability), { name: "test.site/tea-site", version: "2.0.0" });
-  assert.match(await readFile(join(fixture, "dist/capability/llms.txt"), "utf8"), /\n- \[Agent skills\]\(\/mcp\): the skills tea, through the MCP skills extension/);
+  assert.match(await readFile(join(fixture, "dist/capability/llms.txt"), "utf8"), /\n- \[Agent skills\]\(https:\/\/tea\.example\/mcp\): the skills tea, through the MCP skills extension.*\n- \[Agent Skills index\]\(https:\/\/tea\.example\/\.well-known\/agent-skills\/index\.json\)/);
   await client.close();
+});
+
+test("the Agent Skills index, the Link header, the API Catalog and the AI Catalog, from the options of the site", async () => {
+  assert.ok(withCapability);
+  const dist = join(fixture, "dist/capability");
+  const archive = await readFile(join(dist, ".well-known/agent-skills/tea.tar.gz"));
+  assert.deepEqual(JSON.parse(await readFile(join(dist, ".well-known/agent-skills/index.json"), "utf8")), {
+    $schema: "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+    skills: [{ name: "tea", type: "archive", description: "Brew tea with the pages of the fixture site.", url: "/.well-known/agent-skills/tea.tar.gz", digest: `sha256:${createHash("sha256").update(archive).digest("hex")}` }],
+  });
+  const tar = gunzipSync(archive);
+  const skill = await readFile(join(fixture, "skills/tea/SKILL.md"));
+  assert.equal(new TextDecoder().decode(tar.subarray(0, 8)), "SKILL.md");
+  assert.deepEqual(tar.subarray(512, 512 + skill.length), skill);
+
+  assert.deepEqual((await pageHeaders(withCapability, "capability", "/guide/")).link, [
+    ...documentLinks,
+    '</guide/>; rel="service-doc"; type="text/html"',
+    '</llms.txt>; rel="describedby"; type="text/plain"',
+    '</.well-known/agent-skills/index.json>; rel="describedby"; type="application/json"',
+    '</sitemap-index.xml>; rel="sitemap"; type="application/xml"',
+    '</guide/index.md>; rel="alternate"; type="text/markdown"',
+  ]);
+
+  const document = async (path: string): Promise<unknown> => (await withCapability?.(new Request(`http://site.test${path}`)))?.json();
+  assert.deepEqual(await document("/.well-known/api-catalog"), {
+    linkset: [
+      { anchor: "http://site.test/api", "service-desc": [{ href: "http://site.test/api/catalog", type: "application/json" }], "service-doc": [{ href: "http://site.test/guide/", type: "text/html" }] },
+      { anchor: "http://site.test/mcp", "service-desc": [{ href: "http://site.test/mcp/server-card", type: "application/mcp-server-card+json" }], "service-doc": [{ href: "https://docs.tea.example/mcp/", type: "text/html" }] },
+    ],
+  });
+  assert.deepEqual(await document("/.well-known/ai-catalog.json"), {
+    specVersion: "1.0",
+    host: { displayName: "Tea", identifier: "http://site.test" },
+    entries: [
+      { identifier: "urn:air:site.test:server:site", displayName: "Tea site", description: "A site that tests the agent plugin.", representativeQueries: ["How do I brew tea?"], type: "application/mcp-server-card+json", url: "http://site.test/mcp/server-card" },
+      { identifier: "urn:air:site.test:skill:tea", displayName: "tea", description: "Brew tea with the pages of the fixture site.", representativeQueries: ["Brew a cup of tea"], type: "application/gzip", url: "http://site.test/.well-known/agent-skills/tea.tar.gz" },
+    ],
+  });
 });
 
 test("a site that turns the plugin off has no agent route, no agent file and no agent script", async () => {

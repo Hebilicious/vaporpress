@@ -20,6 +20,32 @@ export type Page = z.infer<typeof Page>;
 
 export const contentPath = "/content.json";
 
+export const skillsIndexPath = "/.well-known/agent-skills/index.json";
+
+export const skillArchivePath = (name: string): string => `/.well-known/agent-skills/${name}.tar.gz`;
+
+/** The fields of an entry of the AI Catalog that the site gives. */
+export interface AiCatalogEntry {
+  readonly displayName?: string;
+  readonly description?: string;
+  /** Questions or tasks that the entry answers, for example "How do I brew tea?". */
+  readonly representativeQueries?: readonly string[];
+}
+
+/** The entries of the AI Catalog: its host, the MCP server, and each skill by its name. */
+export interface AiCatalogOptions {
+  readonly host?: string;
+  readonly server?: AiCatalogEntry;
+  readonly skills?: Readonly<Record<string, AiCatalogEntry>>;
+}
+
+/** The URLs of the documentation for humans of the site, of the HTTP API and of the MCP server. A path is relative to the origin of the site. */
+export interface ServiceDocs {
+  readonly site?: string;
+  readonly http?: string;
+  readonly mcp?: string;
+}
+
 export interface AgentContext {
   readonly content: SiteContent;
 }
