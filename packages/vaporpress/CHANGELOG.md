@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/Hebilicious/vaporpress/compare/vaporpress@0.4.0...vaporpress@0.4.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **core:** keep the homepage introduction in the llms.txt summary, and name its sections with llmsSections ([#30](https://github.com/Hebilicious/vaporpress/issues/30)) ([ef6761f](https://github.com/Hebilicious/vaporpress/commit/ef6761f0a57cd8091f1a55b5b08ba4e0dfcd4300))
+
 ## [0.4.0](https://github.com/Hebilicious/vaporpress/compare/vaporpress@0.3.0...vaporpress@0.4.0) (2026-12-06)
 
 

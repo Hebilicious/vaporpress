@@ -1,6 +1,6 @@
 {
   "name": "vaporpress",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "A framework for documentation sites: Markdown pages, Vue in Vapor mode, static pages that hydrate, and the pages of the site for agents.",
   "license": "MIT",
   "repository": {
