@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.6.0](https://github.com/Hebilicious/vaporpress/compare/vaporpress@0.5.0...vaporpress@0.6.0) (2026-12-08)
+
+
+### Features
+
+* **core:** start the scripts of a page after the first paint with scripts: "after-paint" ([#37](https://github.com/Hebilicious/vaporpress/issues/37)) ([b22213c](https://github.com/Hebilicious/vaporpress/commit/b22213c41dfbf3506b101aec67d4e6558118c3b8))
+
+
+### Bug Fixes
+
+* **core:** send no plugin module checks and no plugin heads to the browser ([#36](https://github.com/Hebilicious/vaporpress/issues/36)) ([5e3e337](https://github.com/Hebilicious/vaporpress/commit/5e3e337d2678cc3bcfc2094d0bd649169db8309c))
+
 ## [0.5.0](https://github.com/Hebilicious/vaporpress/compare/vaporpress@0.4.1...vaporpress@0.5.0) (2026-12-08)
 
 
