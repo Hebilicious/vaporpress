@@ -60,6 +60,20 @@ describe("the plugins of a site, in the build", () => {
     assert.equal((await worker.default.fetch(new Request("http://site.test/other/"))).status, 404);
   });
 
+  test("sends neither the checks of the plugin modules nor the head functions of the plugins to the browser", async () => {
+    const assets = join(dist, "assets");
+    const [chunk] = (await readdir(assets)).filter((file) => file.startsWith("vaporpress-") && file.endsWith(".js"));
+    assert.ok(chunk !== undefined);
+    const code = await readFile(join(assets, chunk), "utf8");
+    assert.doesNotMatch(code, /no function as its default export/);
+    assert.doesNotMatch(code, /canonical|og:url/);
+  });
+
+  test("fails the build when the enhance or the head module of a plugin has no function as its default export", async () => {
+    await assert.rejects(build("no-enhance-function"), /^Error: The enhance module of a plugin has no function as its default export\.$/m);
+    await assert.rejects(build("no-head-function"), /^Error: The head module of a plugin has no function as its default export\.$/m);
+  });
+
   test("runs the enhance module of a plugin in the page", async () => {
     assert.ok(browser);
     const page = await browser.newPage();
@@ -93,7 +107,7 @@ describe("the site-files plugin", () => {
     assert.equal(await readDist("custom", "robots.txt"), "User-agent: *\nDisallow: /\n");
   });
 
-  test("adds the canonical link and the Open Graph tags to the head of each page, after the tags of the site, and the browser updates them on a page change", async () => {
+  test("adds the canonical link and the Open Graph tags to the head of each page, after the tags of the site", async () => {
     const other = await readDist("production", "other/index.html");
     for (const tag of [
       `<link rel="canonical" href="${site}/other/" data-page-head>`,
@@ -106,13 +120,6 @@ describe("the site-files plugin", () => {
     const home = await readDist("production", "index.html");
     assert.ok(home.includes('<meta property="og:description" content="The home of the plugin fixture." data-page-head>'));
     assert.ok(home.includes(`<meta property="og:image" content="${site}/home-card.png" data-page-head>`), "The image of the frontmatter wins.");
-    assert.ok(browser);
-    const page = await browser.newPage();
-    await page.goto(`${origin}/`);
-    await page.click("text=Other");
-    await page.waitForFunction(() => document.querySelector('link[rel="canonical"]')?.getAttribute("href")?.endsWith("/other/") === true);
-    assert.equal(await page.getAttribute('meta[property="og:image"]', "content"), `${site}/og/other.png`);
-    await page.close();
   });
 
   test("gives the 404 page the canonical link and the Open Graph tags of its own URL, and no social card", async () => {

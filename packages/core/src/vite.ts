@@ -248,7 +248,7 @@ export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (opti
       return id === routesModule ? resolvedRoutesModule : undefined;
     },
     load(id) {
-      if (id === resolvedAppModule) return appModuleCode(resolve(siteRoot, options.app), plugins, pluginContext);
+      if (id === resolvedAppModule) return appModuleCode(resolve(siteRoot, options.app), plugins, pluginContext, this.environment.config.consumer === "client" && this.environment.mode === "build" ? "client build" : "server or dev");
       return id === resolvedRoutesModule ? routesModuleCode(plugins) : undefined;
     },
     async buildStart() {

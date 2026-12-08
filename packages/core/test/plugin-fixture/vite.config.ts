@@ -34,12 +34,18 @@ const root = fileURLToPath(new URL(".", import.meta.url));
 const site = "https://plugins.test";
 const redCard = () => '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="315"><rect width="600" height="315" fill="#ff0000"/></svg>';
 
+const notAFunction = fileURLToPath(new URL("src/not-a-function.ts", import.meta.url));
+
 const sitePlugins = {
   custom: [siteFiles({ card: redCard, image: "src/card-image.ts" })],
+  "no-enhance-function": [definePlugin({ name: "no-enhance-function", enhance: notAFunction })],
+  "no-head-function": [definePlugin({ name: "no-head-function", head: notAFunction })],
   strict: [siteFiles({ strict: true })],
   images: [siteFiles({ cards: false, image: "src/card-image.ts" })],
   off: [],
 } as const;
+
+const isSitePluginsMode = (mode: string): mode is keyof typeof sitePlugins => Object.hasOwn(sitePlugins, mode);
 
 const extraPage = (path: string, file = "extra/same-card.md") => ({ path, file: fileURLToPath(new URL(file, import.meta.url)) });
 const extraPages: Partial<Record<string, ReturnType<typeof extraPage>[]>> = {
@@ -58,7 +64,7 @@ export default defineConfig(({ mode }) => ({
     ...(mode === "strict" ? {} : { site }),
     extraPages: () => extraPages[mode] ?? [],
     transformHtml: (html, page) => (page.path.startsWith("/guide/callout") ? html.replace("</main>", "<p>Written by transformHtml.</p></main>") : html),
-    plugins: mode === "custom" || mode === "strict" || mode === "images" || mode === "off" ? sitePlugins[mode] : [siteFiles({ contentSignal: { search: true, "ai-train": false }, llmsSections: { "/guide/": "Guides" } })],
+    plugins: isSitePluginsMode(mode) ? sitePlugins[mode] : [siteFiles({ contentSignal: { search: true, "ai-train": false }, llmsSections: { "/guide/": "Guides" } })],
     disablePlugins: mode === "off" ? ["fixture-off", "site-files"] : ["fixture-off"],
   }),
 }));

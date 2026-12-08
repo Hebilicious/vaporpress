@@ -62,7 +62,7 @@ export interface VaporpressPlugin {
   readonly name: string;
   /** A module whose default export runs in the page before `enhance` of the site, as `enhance` of `defineSite` does. */
   readonly enhance?: string;
-  /** A module whose default export is a `PluginHead` function. It runs on the server for each page, and in the browser after each page change. */
+  /** A module whose default export is a `PluginHead` function. It runs on the server for each page, and the build writes its tags in the HTML of the page. The browser does not run it in the build, so a page change in the browser removes its tags. The dev server renders the pages in the browser, so there it runs in the browser. */
   readonly head?: string;
   /** The routes of the `worker` environment. */
   readonly routes?: readonly WorkerRoute[];
@@ -85,25 +85,25 @@ export const selectPlugins = (defaults: readonly VaporpressPlugin[], plugins: re
   return selected;
 };
 
-const imports = (name: string, modules: readonly string[]): string[] => [
+const imports = (name: string, modules: readonly string[], checked: boolean): string[] => [
   ...modules.map((module, index) => `import ${name}${index} from ${JSON.stringify(module)};`),
   `const ${name}s = [${modules.map((_, index) => `${name}${index}`).join(", ")}];`,
-  `if (${name}s.some((${name}) => typeof ${name} !== "function")) throw new Error("The ${name} module of a plugin has no function as its default export.");`,
+  ...(checked ? [`if (${name}s.some((${name}) => typeof ${name} !== "function")) throw new Error("The ${name} module of a plugin has no function as its default export.");`] : []),
 ];
 
-export const appModuleCode = (app: string, plugins: readonly VaporpressPlugin[], context: PluginContext): string => {
+export const appModuleCode = (app: string, plugins: readonly VaporpressPlugin[], context: PluginContext, environment: "client build" | "server or dev"): string => {
+  const checked = environment === "server or dev";
   const enhancers = plugins.flatMap((plugin) => (plugin.enhance === undefined ? [] : [plugin.enhance]));
-  const heads = plugins.flatMap((plugin) => (plugin.head === undefined ? [] : [plugin.head]));
+  const heads = checked ? plugins.flatMap((plugin) => (plugin.head === undefined ? [] : [plugin.head])) : [];
   if (enhancers.length === 0 && heads.length === 0) return `export { default } from ${JSON.stringify(app)};`;
   return [
     `import site from ${JSON.stringify(app)};`,
-    ...imports("enhance", enhancers),
-    ...imports("head", heads),
-    `const context = ${JSON.stringify(context)};`,
+    ...(enhancers.length === 0 ? [] : imports("enhance", enhancers, checked)),
+    ...(heads.length === 0 ? [] : [...imports("head", heads, checked), `const context = ${JSON.stringify(context)};`]),
     "export default {",
     "  ...site,",
-    "  enhance: async (context) => { for (const enhance of enhances) await enhance(context); await site?.enhance?.(context); },",
-    "  head: (page) => heads.reduce((tags, head) => [...tags, ...head(page, tags, context)], site?.head?.(page) ?? []),",
+    ...(enhancers.length === 0 ? [] : ["  enhance: async (context) => { for (const enhance of enhances) await enhance(context); await site?.enhance?.(context); },"]),
+    ...(heads.length === 0 ? [] : ["  head: (page) => heads.reduce((tags, head) => [...tags, ...head(page, tags, context)], site?.head?.(page) ?? []),"]),
     "};",
   ].join("\n");
 };

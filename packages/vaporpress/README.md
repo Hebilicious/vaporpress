@@ -345,7 +345,7 @@ With `site`, each relative link is absolute, also in the sections of the plugins
 
 ### The head of each page
 
-With `site`, the plugin adds these elements to the head of each page. The browser updates them after each page change, as the other elements of `head(page)`:
+With `site`, the plugin adds these elements to the head of the HTML of each page. Crawlers and social cards read them there. The browser does not get the code of these elements, so a page change in the browser removes them:
 
 | Element | Value |
 | --- | --- |
