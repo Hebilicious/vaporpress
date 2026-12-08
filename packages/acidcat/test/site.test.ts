@@ -226,7 +226,7 @@ test("the Agent Skills index, the Link header, the API Catalog and the AI Catalo
 
 test("a page with its own Markdown file gives that Markdown to index.md, llms-full.txt, llms.txt and an agent, and a page with none is unchanged", async () => {
   assert.ok(withCapability);
-  const home = "# Fixture\n\n> A site that tests the agent plugin.\n\nThe own Markdown of the home of the fixture.\n\n## Pages\n\n- [Guide](/guide/)\n";
+  const home = "# Fixture\n\n> A site that tests the agent plugin.\n\nThe own Markdown of the home of the fixture.\n## Pages\n\n- [Guide](/guide/)\n";
   const dist = join(fixture, "dist/capability");
   assert.equal(await readFile(join(dist, "index.md"), "utf8"), home);
   assert.ok((await readFile(join(dist, "llms-full.txt"), "utf8")).startsWith(home));

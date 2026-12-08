@@ -125,10 +125,14 @@ const homeSummary = (home: RenderedPage | undefined): string => {
   const introduction: string[] = [];
   let fence: string | undefined;
   for (const block of pageMarkdown(home).trim().split("\n\n")) {
-    if (fence === undefined && block.startsWith("## ")) break;
     if (fence === undefined && head.includes(block)) continue;
-    introduction.push(block);
-    fence = block.split("\n").reduce(nextFence, fence);
+    const lines: string[] = [];
+    for (const line of block.split("\n")) {
+      if (fence === undefined && line.startsWith("## ")) return [...head, ...introduction, ...(lines.length === 0 ? [] : [lines.join("\n")])].join("\n\n");
+      lines.push(line);
+      fence = nextFence(fence, line);
+    }
+    introduction.push(lines.join("\n"));
   }
   return [...head, ...introduction].join("\n\n");
 };
