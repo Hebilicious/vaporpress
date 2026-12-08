@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.0](https://github.com/Hebilicious/vaporpress/compare/@vaporpress/acidcat@0.4.1...@vaporpress/acidcat@0.5.0) (2026-12-08)
+
+
+### Features
+
+* **acidcat:** serve agent discovery documents, the Link header and the Agent Skills index, and add readSkills ([#32](https://github.com/Hebilicious/vaporpress/issues/32)) ([03225e0](https://github.com/Hebilicious/vaporpress/commit/03225e0717d81732df457aa3c74b74caebb5de2f))
+* **core:** let a page give its own Markdown with pageMarkdownFiles ([#34](https://github.com/Hebilicious/vaporpress/issues/34)) ([abca746](https://github.com/Hebilicious/vaporpress/commit/abca746d6c0fb17ae7d1023f68b493ae9b0085e4))
+
 ## [0.4.1](https://github.com/Hebilicious/vaporpress/compare/@vaporpress/acidcat@0.4.0...@vaporpress/acidcat@0.4.1) (2026-12-07)
 
 

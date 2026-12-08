@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/Hebilicious/vaporpress/compare/@vaporpress/core@0.4.1...@vaporpress/core@0.5.0) (2026-12-08)
+
+
+### Features
+
+* **core:** let a page give its own Markdown with pageMarkdownFiles ([#34](https://github.com/Hebilicious/vaporpress/issues/34)) ([abca746](https://github.com/Hebilicious/vaporpress/commit/abca746d6c0fb17ae7d1023f68b493ae9b0085e4))
+
 ## [0.4.1](https://github.com/Hebilicious/vaporpress/compare/@vaporpress/core@0.4.0...@vaporpress/core@0.4.1) (2026-12-07)
 
 
