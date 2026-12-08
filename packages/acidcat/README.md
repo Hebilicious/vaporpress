@@ -154,7 +154,7 @@ export default defineConfig({ plugins: vaporpress({ app: "src/app.ts", plugins: 
 
 | Option | Value | Default |
 | --- | --- | --- |
-| `skills` | The skills that the MCP server serves: the files of each skill, by the name of the skill. This is the `skills` member of an AcidCat app (`Skills` of `@acid-cat/core-ts`). `readSkill(directory)` reads the files of one skill, and `readSkills(directory)` reads each folder of a directory as a skill with the name of the folder. Each skill has a `SKILL.md` file whose frontmatter gives its `name` and its `description` | No skill |
+| `skills` | The skills that the MCP server serves: the files of each skill, by the name of the skill. This is the `skills` member of an AcidCat app (`Skills` of `@acid-cat/core-ts`). `readSkill` and `readSkills` read them: see [API](#api). Each skill has a `SKILL.md` file whose frontmatter gives its `name` and its `description` | No skill |
 | `name` | The name of the MCP server. The Server Card makes its name from the host of the site and this name | The title of the site: the title of the homepage |
 | `version` | The version of the MCP server and of its Server Card. It must be one version, not a range | The `version` in the `package.json` at the root of the site, or else the version of `@vaporpress/acidcat` |
 

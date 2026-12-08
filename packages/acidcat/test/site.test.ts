@@ -185,12 +185,11 @@ test("the Agent Skills index, the Link header, the API Catalog and the AI Catalo
   assert.ok(withCapability);
   const dist = join(fixture, "dist/capability");
   const archive = await readFile(join(dist, ".well-known/agent-skills/tea.tar.gz"));
-  const digest = async (name: string): Promise<string> => `sha256:${createHash("sha256").update(await readFile(join(dist, `.well-known/agent-skills/${name}.tar.gz`))).digest("hex")}`;
   assert.deepEqual(JSON.parse(await readFile(join(dist, ".well-known/agent-skills/index.json"), "utf8")), {
     $schema: "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
     skills: [
-      { name: "coffee", type: "archive", description: "Brew coffee with the pages of the fixture site.", url: "/.well-known/agent-skills/coffee.tar.gz", digest: await digest("coffee") },
-      { name: "tea", type: "archive", description: "Brew tea with the pages of the fixture site.", url: "/.well-known/agent-skills/tea.tar.gz", digest: await digest("tea") },
+      { name: "coffee", type: "archive", description: "Brew coffee with the pages of the fixture site.", url: "/.well-known/agent-skills/coffee.tar.gz", digest: `sha256:${createHash("sha256").update(await readFile(join(dist, ".well-known/agent-skills/coffee.tar.gz"))).digest("hex")}` },
+      { name: "tea", type: "archive", description: "Brew tea with the pages of the fixture site.", url: "/.well-known/agent-skills/tea.tar.gz", digest: `sha256:${createHash("sha256").update(archive).digest("hex")}` },
     ],
   });
   const tar = gunzipSync(archive);

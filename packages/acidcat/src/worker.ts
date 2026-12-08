@@ -3,7 +3,7 @@ import capabilities from "virtual:vaporpress-acidcat/capabilities";
 import content from "virtual:vaporpress-acidcat/content";
 import server from "virtual:vaporpress-acidcat/mcp";
 import type { RouteHandler } from "@vaporpress/core/vite";
-import { agentTarget, apiBase, apiCatalogLink, mcpPath, normalizePath, serverCardLink, siteApp, skillArchivePath, skillsIndexPath } from "./app.ts";
+import { agentTarget, apiBase, apiCatalogLink, apiCatalogPath, capabilitiesPath, mcpPath, normalizePath, serverCardLink, siteApp, skillArchivePath, skillsIndexPath } from "./app.ts";
 
 const app = siteApp(content, capabilities, server.skills);
 const context = { content };
@@ -60,7 +60,7 @@ const linkTarget = (origin: string, href: string): string => {
 
 const linkHeader = (origin: string, markdown: string | undefined): string =>
   [
-    `</.well-known/api-catalog>; rel="api-catalog"`,
+    `<${apiCatalogPath}>; rel="api-catalog"`,
     `<${apiCatalogLink.href}>; rel="service-desc"; type="${apiCatalogLink.type}"`,
     `<${serverCardLink.href}>; rel="service-desc"; type="${serverCardLink.type}"`,
     ...(server.serviceDocs.site === undefined ? [] : [`<${linkTarget(origin, server.serviceDocs.site)}>; rel="service-doc"; type="text/html"`]),
@@ -125,10 +125,10 @@ const handler: RouteHandler = async (request, { env }) => {
   const path = url.pathname;
   const read = request.method === "GET" || request.method === "HEAD";
   if (path === mcpPath || path.startsWith(`${mcpPath}/`)) return mcp(request);
-  if (read && (path === apiBase || path === `${apiBase}/`)) return Response.redirect(new URL(`${apiBase}/capabilities`, url).href, 302);
+  if (read && (path === apiBase || path === `${apiBase}/`)) return Response.redirect(new URL(capabilitiesPath, url).href, 302);
   if (path.startsWith(`${apiBase}/`)) return http(request);
   if (path === "/.well-known/mcp/server-card.json") return mcp(new Request(new URL(serverCardLink.href, url), request));
-  if (path === "/.well-known/api-catalog") return json(apiCatalog(url.origin), "application/linkset+json");
+  if (path === apiCatalogPath) return json(apiCatalog(url.origin), "application/linkset+json");
   if (path === "/.well-known/ai-catalog.json") return json(aiCatalog(url.origin), "application/ai-catalog+json");
   if (!read) return undefined;
   return (await markdown(request, path)) ?? html(request, path, env);

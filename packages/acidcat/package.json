@@ -19,6 +19,7 @@
   "dependencies": {
     "@acid-cat/core-ts": "catalog:",
     "@vaporpress/core": "workspace:*",
+    "yaml": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

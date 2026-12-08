@@ -26,6 +26,8 @@ export const skillArchivePath = (name: string): string => `/.well-known/agent-sk
 
 export const mcpPath = "/mcp";
 export const apiBase = "/api";
+export const capabilitiesPath = `${apiBase}/capabilities`;
+export const apiCatalogPath = "/.well-known/api-catalog";
 export const apiCatalogLink = { href: `${apiBase}/catalog`, type: "application/json" } as const;
 export const serverCardLink = { href: `${mcpPath}/server-card`, type: "application/mcp-server-card+json" } as const;
 
