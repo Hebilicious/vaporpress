@@ -53,6 +53,7 @@ CI runs `moon run verify` on each pull request and on each push to `main`.
 
 `moon run core:test` runs `packages/core/test/`:
 
+- `page-markdown.test.ts`: `pageMarkdown` writes no link that has no text, such as the permalink anchor of a heading, and keeps a link with text and a link around an image.
 - `markdown.test.ts`: the page data, the heading ids and the table of contents, components and `<script setup>` in Markdown, a `<script>` or `<style>` tag in a fenced code block, code that Vue does not compile, the highlighter, `transformSource`, and the lean copy of a component, which empties the slots of a component of `alwaysRenderSlots` and keeps the templates that hydration may not meet.
 - `behaviors.test.ts`: in Chromium, the search shortcuts, a slash in a text field and the focus that comes back when a modal closes, a copy button, and the active heading as the page scrolls.
 - `site-definition.test.ts`: the checks of a site definition and of a component, and that `defineLazyLayout` throws in the setup of a component.
