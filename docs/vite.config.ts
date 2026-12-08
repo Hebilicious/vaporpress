@@ -27,6 +27,7 @@ export default defineConfig({
       app: "src/app.ts",
       site: "https://vaporpress-docs.hebilicious.workers.dev",
       search: true,
+      scripts: "after-paint",
       extraPages: () => readmes.map(({ path, file }) => ({ path: path.replace(/\/$/, ""), file })),
       markdown: { transformSource: transformReadme },
       headHtml: `<meta name="color-scheme" content="light dark"><link rel="icon" href="/favicon.svg" type="image/svg+xml">${themeScript}`,
