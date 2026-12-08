@@ -73,10 +73,14 @@ const clean = (node: Element, tabs: readonly Element[]): ElementContent[] =>
 
 export const descriptionQuote = ({ description }: PageData): string[] => (description === undefined || description === "" ? [] : [`> ${description}`]);
 
-const convert = ({ page, html }: RenderedPage): string => {
+const htmlMarkdown = (html: string): string => {
   const content = pageContent(html, { fallback: true });
   const children = content === undefined ? [] : clean(content, findAll(content, (node) => roleOf(node) === "tab"));
-  const body = toMarkdown(toMdast({ type: "element", tagName: "div", properties: {}, children }), { extensions: [gfmToMarkdown()], bullet: "-", rule: "-" }).trim();
+  return toMarkdown(toMdast({ type: "element", tagName: "div", properties: {}, children }), { extensions: [gfmToMarkdown()], bullet: "-", rule: "-" });
+};
+
+const convert = ({ page, html, markdown }: RenderedPage): string => {
+  const body = (markdown ?? htmlMarkdown(html)).trim();
   const [first = "", ...rest] = body.split("\n\n");
   const blocks = first.startsWith("# ") ? [first, ...rest] : [`# ${page.title}`, first, ...rest];
   return `${[blocks[0], ...descriptionQuote(page), ...blocks.slice(1)].filter((block) => block !== "").join("\n\n")}\n`;
@@ -84,7 +88,7 @@ const convert = ({ page, html }: RenderedPage): string => {
 
 const converted = new WeakMap<RenderedPage, string>();
 
-/** The Markdown of a rendered page: its title, its description as a quote, and its content. Each plugin that asks for the same page gets the same string, converted once. */
+/** The Markdown of a rendered page: its title, its description as a quote, and its content, from its Markdown file or else from its HTML. Each plugin that asks for the same page gets the same string, converted once. */
 export const pageMarkdown = (page: RenderedPage): string => {
   const known = converted.get(page);
   if (known !== undefined) return known;

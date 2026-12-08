@@ -12,6 +12,8 @@ export interface RenderedPage {
   readonly head: string;
   /** The text of the content that the page marks with `data-search`, as the search indexes it. */
   readonly text: string;
+  /** The content of the Markdown file that the option `pageMarkdownFiles` of `vaporpress` gives for the page. */
+  readonly markdown?: string;
 }
 
 export interface PluginContext {
