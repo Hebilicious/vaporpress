@@ -106,7 +106,7 @@ if (failures.length > 0) {
 ```
 
 - `pages`: the homepage and one typical docs page. Each page costs `runs` Lighthouse runs.
-- `gatedAudits`: audits that pass or fail. Add an audit only when it passes in each measured run. On a plain vaporpress site, `render-blocking-insight` fails because each page links its stylesheet in its head, and `network-dependency-tree-insight` fails because the module script of the page is a critical request after the HTML. Gate them only after the site changes that, for example with inline critical CSS. A font that the first view draws and that has no preload adds to that chain (see [fonts.md](fonts.md)).
+- `gatedAudits`: audits that pass or fail. Add an audit only when it passes in each measured run. On a plain vaporpress site, `render-blocking-insight` fails because each page links its stylesheet in its head, and `network-dependency-tree-insight` fails because the stylesheet and the module script of the page are critical requests after the HTML. Gate them only after the site changes that: inline critical CSS, and the option `scripts: "after-paint"` of `vaporpress`, which preloads each script and starts them after the first paint. A font that the first view draws and that has no preload adds to that chain (see [fonts.md](fonts.md)).
 - When the server of the host sends other headers, such as the rules of `public/_headers`, send them here too.
 
 ## 3. Set the budgets
