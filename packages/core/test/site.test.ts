@@ -12,6 +12,7 @@ const fixture = fileURLToPath(new URL("./fixture/", import.meta.url));
 const dist = join(fixture, "dist");
 
 let origin = "";
+let afterPaintOrigin = "";
 let browser: Browser | undefined;
 let close: (() => void) | undefined;
 const served: string[] = [];
@@ -61,7 +62,13 @@ before(async () => {
   const site = await serve(dist);
   site.server.on("request", (request: { readonly url?: string }) => served.push(request.url ?? ""));
   origin = site.origin;
-  close = () => site.server.close();
+  await (await createBuilder({ configFile: join(fixture, "vite.config.ts"), mode: "after-paint", logLevel: "warn" })).buildApp();
+  const afterPaint = await serve(join(dist, "after-paint"));
+  afterPaintOrigin = afterPaint.origin;
+  close = () => {
+    site.server.close();
+    afterPaint.server.close();
+  };
   browser = await chromium.launch();
 });
 
@@ -510,6 +517,36 @@ describe("in the browser", () => {
     );
     await page.click("text=Go home");
     await page.waitForSelector(".home-title");
+    await page.close();
+  });
+});
+
+describe("with the option scripts: after-paint", () => {
+  test("preloads each script of the page in the order of the module preloads, keeps the marker of the lean chunk, and starts the entry with one inline script", async () => {
+    const moduleHead = (await readDist("guide/index.html")).split("</head>")[0] ?? "";
+    const head = (await readDist("after-paint/guide/index.html")).split("</head>")[0] ?? "";
+    const entry = /<script type="module" src="([^"]+)"><\/script>/.exec(moduleHead)?.[1];
+    assert.ok(entry !== undefined);
+    const modulePreloads = [...moduleHead.matchAll(/<link rel="modulepreload" href="([^"]+)"( data-page-chunk)?>/g)].map(([, href, marker]) => `${href ?? ""}${marker ?? ""}`);
+    const preloads = [...head.matchAll(/<link rel="preload" as="script" crossorigin href="([^"]+)"( data-page-chunk)?>/g)].map(([, href, marker]) => `${href ?? ""}${marker ?? ""}`);
+    assert.deepEqual(preloads, [entry, ...modulePreloads]);
+    assert.ok(preloads.some((preload) => preload.endsWith(" data-page-chunk")));
+    assert.doesNotMatch(head, /type="module"|modulepreload/);
+    const starters = [...head.matchAll(/<script>\{let started=false;.*?<\/script>/g)].map(([script]) => script);
+    assert.equal(starters.length, 1);
+    assert.equal([...(starters[0] ?? "").matchAll(/import\("([^"]+)"\)/g)].map(([, src]) => src).join(), entry);
+  });
+
+  test("hydrates the first page, and its components respond", async () => {
+    assert.ok(browser);
+    const page = await browser.newPage();
+    const problems: string[] = [];
+    page.on("pageerror", (error) => problems.push(error.message));
+    await page.goto(`${afterPaintOrigin}/guide/`);
+    await page.waitForFunction(() => document.querySelector("#app")?.hasAttribute("data-v-app") === true);
+    await page.click(".counter");
+    assert.equal(await page.textContent(".counter"), "Count 6");
+    assert.deepEqual(problems, []);
     await page.close();
   });
 });

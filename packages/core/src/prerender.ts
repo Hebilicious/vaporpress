@@ -19,6 +19,12 @@ export interface DocumentOptions {
    * them ahead with the chunk of the page.
    */
   readonly preload?: (page: PageData) => readonly string[];
+  /**
+   * How each page of the build starts its scripts. `"module"` writes a module script and a `modulepreload` link for
+   * each chunk that it imports. `"after-paint"` writes a `preload` link for each chunk, and one inline script that
+   * imports the entry after the first paint.
+   */
+  readonly scripts?: "module" | "after-paint";
 }
 
 export interface BuildFiles {
@@ -77,6 +83,27 @@ const collect = (manifest: Manifest, key: string, scripts: Set<string>, styles: 
   for (const file of chunk.css ?? []) styles.add(file);
   for (const imported of chunk.imports ?? []) collect(manifest, imported, scripts, styles);
 };
+
+/**
+ * A browser often fires the load event before the first paint, a hidden page (a background tab or a prerender) does not
+ * paint, and a page that the back-forward cache restores fires `pageshow` with `persisted` and no new load event.
+ */
+const afterPaintStarter = (entry: string): string =>
+  [
+    "<script>{",
+    "let started=false;",
+    `const start=()=>{if(started)return;started=true;import(${JSON.stringify(entry)})};`,
+    'addEventListener("load",start,{once:true});',
+    'addEventListener("pageshow",(event)=>{if(event.persisted)start()});',
+    "const afterPaint=()=>{",
+    'if(document.visibilityState!=="visible")return start();',
+    'try{if(!PerformanceObserver.supportedEntryTypes.includes("paint"))return start();',
+    'new PerformanceObserver((_,observer)=>{observer.disconnect();start()}).observe({type:"paint",buffered:true})}',
+    "catch{start()}",
+    "};",
+    'document.readyState==="loading"?addEventListener("DOMContentLoaded",afterPaint,{once:true}):afterPaint()',
+    "}</script>",
+  ].join("");
 
 export const pageUrl = (path: string): string => (path === "/" || path === "/404" ? path : `${path}/`);
 
@@ -156,21 +183,20 @@ export const prerender = async (input: PrerenderInput): Promise<readonly Rendere
     const lean = leanKey === undefined ? undefined : manifest[leanKey];
     if (leanKey !== undefined) collect(manifest, leanKey, scripts, styles);
     for (const key of preloadKeys(page)) collect(manifest, key, scripts, styles);
-    const entryFile = manifest[entryKey]?.file;
-    const links = [
-      ...[...styles].map((style) => `<link rel="stylesheet" href="${base}${style}">`),
-      ...[...scripts]
-        .filter((script) => script !== entryFile)
-        .map((script) => `<link rel="modulepreload" href="${base}${script}"${script === lean?.file ? ` ${leanPageChunkMarker}` : ""}>`),
-    ];
+    const entryFile = manifest[entryKey]?.file ?? "";
+    const marker = (script: string): string => (script === lean?.file ? ` ${leanPageChunkMarker}` : "");
+    const scriptTags =
+      input.options.scripts === "after-paint"
+        ? [...[...scripts].map((script) => `<link rel="preload" as="script" crossorigin href="${base}${script}"${marker(script)}>`), afterPaintStarter(`${base}${entryFile}`)]
+        : [...[...scripts].filter((script) => script !== entryFile).map((script) => `<link rel="modulepreload" href="${base}${script}"${marker(script)}>`), `<script type="module" src="${base}${entryFile}"></script>`];
     const document = [
       "<!doctype html>",
       `<html lang="${input.options.lang ?? "en"}">`,
       '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">',
       head,
       input.options.headHtml ?? "",
-      ...links,
-      `<script type="module" src="${base}${entryFile ?? ""}"></script>`,
+      ...[...styles].map((style) => `<link rel="stylesheet" href="${base}${style}">`),
+      ...scriptTags,
       `</head><body><div id="app">${html}</div>${pageChunksJson}</body></html>`,
     ].join("");
     written.push({ ...route, html: input.options.transformHtml === undefined ? document : await input.options.transformHtml(document, page, build) });
