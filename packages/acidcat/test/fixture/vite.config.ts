@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import { createVaporpress, siteFiles } from "@vaporpress/core/vite";
-import { acidcat, readSkill } from "@vaporpress/acidcat";
+import { acidcat, readSkills } from "@vaporpress/acidcat";
 
 const vaporpress = createVaporpress([acidcat(), siteFiles()]);
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -11,7 +11,17 @@ const builds = {
   capability: {
     root,
     app: "src/app.ts",
-    plugins: [acidcat({ capabilities: "src/capabilities.ts", skills: { tea: await readSkill(new URL("./skills/tea/", import.meta.url)) }, name: "tea-site", version: "2.0.0" })],
+    site: "https://tea.example",
+    plugins: [
+      acidcat({
+        capabilities: "src/capabilities.ts",
+        skills: await readSkills(new URL("./skills/", import.meta.url)),
+        name: "tea-site",
+        version: "2.0.0",
+        serviceDocs: { site: "guide/", http: "/guide/", mcp: "https://docs.tea.example/mcp/" },
+        aiCatalog: { host: "Tea", server: { displayName: "Tea site", representativeQueries: ["How do I brew tea?"] }, skills: { tea: { representativeQueries: ["Brew a cup of tea"] } } },
+      }),
+    ],
   },
   off: { root, app: "src/app.ts", disablePlugins: ["acidcat"] },
 } as const;
