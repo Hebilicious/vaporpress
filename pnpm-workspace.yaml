@@ -17,7 +17,7 @@ catalog:
   "@types/hast": 3.0.5
   "@types/node": 26.6.6
   "@types/subset-font": 2.3.0
-  "@vaporpress/cloudflare": 0.1.0
+  "@vaporpress/cloudflare": 0.6.1
   "@vitejs/plugin-vue": 6.0.11
   "@vue/compiler-sfc": 3.6.0-rc.17
   cf: 1.0.0-rc.7
@@ -36,7 +36,7 @@ catalog:
   sharp: 0.35.5
   subset-font: 2.10.0
   typescript: 7.0.2
-  vaporpress: 0.1.0
+  vaporpress: 0.6.1
   vite: 8.3.8
   vue: 3.6.0-rc.17
   vue-router: 5.5.1
@@ -60,7 +60,7 @@ minimumReleaseAgeExclude:
   - "@acid-cat/core-ts@0.27.2"
   - "@acid-cat/mcp-handshake@0.27.2"
   - "@acid-cat/spec-ts@0.27.2"
-  - "@vaporpress/acidcat@0.1.0"
-  - "@vaporpress/cloudflare@0.1.0"
-  - "@vaporpress/core@0.1.0"
-  - "vaporpress@0.1.0"
+  - "@vaporpress/acidcat@0.6.1"
+  - "@vaporpress/cloudflare@0.6.1"
+  - "@vaporpress/core@0.6.1"
+  - "vaporpress@0.6.1"
