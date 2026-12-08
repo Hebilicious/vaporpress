@@ -24,7 +24,11 @@ export const skillsIndexPath = "/.well-known/agent-skills/index.json";
 
 export const skillArchivePath = (name: string): string => `/.well-known/agent-skills/${name}.tar.gz`;
 
-/** The fields of an entry of the AI Catalog that the site gives. */
+export const mcpPath = "/mcp";
+export const apiBase = "/api";
+export const apiCatalogLink = { href: `${apiBase}/catalog`, type: "application/json" } as const;
+export const serverCardLink = { href: `${mcpPath}/server-card`, type: "application/mcp-server-card+json" } as const;
+
 export interface AiCatalogEntry {
   readonly displayName?: string;
   readonly description?: string;
@@ -32,7 +36,6 @@ export interface AiCatalogEntry {
   readonly representativeQueries?: readonly string[];
 }
 
-/** The entries of the AI Catalog: its host, the MCP server, and each skill by its name. */
 export interface AiCatalogOptions {
   readonly host?: string;
   readonly server?: AiCatalogEntry;

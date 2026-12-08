@@ -18,7 +18,7 @@ const builds = {
         skills: await readSkills(new URL("./skills/", import.meta.url)),
         name: "tea-site",
         version: "2.0.0",
-        serviceDocs: { site: "/guide/", http: "/guide/", mcp: "https://docs.tea.example/mcp/" },
+        serviceDocs: { site: "guide/", http: "/guide/", mcp: "https://docs.tea.example/mcp/" },
         aiCatalog: { host: "Tea", server: { displayName: "Tea site", representativeQueries: ["How do I brew tea?"] }, skills: { tea: { representativeQueries: ["Brew a cup of tea"] } } },
       }),
     ],

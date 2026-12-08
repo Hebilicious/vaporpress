@@ -4,10 +4,10 @@ import { fileURLToPath } from "node:url";
 import type { Skills } from "@acid-cat/core-ts";
 import { definePlugin } from "@vaporpress/core/vite";
 import type { VaporpressPlugin } from "@vaporpress/core/vite";
-import { contentPath, skillsIndexPath } from "./app.ts";
+import { apiBase, apiCatalogLink, contentPath, mcpPath, serverCardLink, skillsIndexPath } from "./app.ts";
 import type { AiCatalogOptions, ServiceDocs, SiteContent } from "./app.ts";
 import { siteContent } from "./files.ts";
-import { agentSkillFiles, skillDescription } from "./skills.ts";
+import { agentSkillFiles, skillDescriptions } from "./skills.ts";
 import { z } from "zod";
 
 export { readSkill } from "@acid-cat/core-ts/node";
@@ -25,7 +25,6 @@ export interface AcidCatOptions {
   readonly version?: string;
   /** The documentation for humans of the site, of the HTTP API and of the MCP server. The `Link` header and the API Catalog link it with `service-doc`. */
   readonly serviceDocs?: ServiceDocs;
-  /** The display names, the descriptions and the representative queries of the AI Catalog. */
   readonly aiCatalog?: AiCatalogOptions;
 }
 
@@ -52,15 +51,15 @@ const agentsSection = (skills: readonly string[]): string =>
   [
     "## For agents",
     "",
-    "- [MCP server](/mcp): the pages of this site as MCP tools.",
-    "- [MCP Server Card](/mcp/server-card): the name, the version and the endpoint of the MCP server.",
+    `- [MCP server](${mcpPath}): the pages of this site as MCP tools.`,
+    `- [MCP Server Card](${serverCardLink.href}): the name, the version and the endpoint of the MCP server.`,
     ...(skills.length === 0
       ? []
       : [
-          `- [Agent skills](/mcp): the skills ${skills.join(", ")}, through the MCP skills extension of the MCP server (\`skills/list\`, \`skills/get\`).`,
+          `- [Agent skills](${mcpPath}): the skills ${skills.join(", ")}, through the MCP skills extension of the MCP server (\`skills/list\`, \`skills/get\`).`,
           `- [Agent Skills index](${skillsIndexPath}): the same skills as archives, for Agent Skills discovery.`,
         ]),
-    "- [HTTP API](/api/capabilities): the same capabilities over HTTP. The catalog is at /api/catalog.",
+    `- [HTTP API](${apiBase}/capabilities): the same capabilities over HTTP. The catalog is at ${apiCatalogLink.href}.`,
   ].join("\n");
 
 /** Serves the pages of the site to agents over WebMCP, MCP and HTTP. */
@@ -68,16 +67,18 @@ export const acidcat = (options: AcidCatOptions = {}): VaporpressPlugin => {
   let root = process.cwd();
   let content: SiteContent | undefined;
   let sitemap = false;
+  let descriptions: Record<string, string> = {};
   const skills = options.skills ?? {};
   return definePlugin({
     name: "acidcat",
     enhance: source("enhance.ts"),
     routes: [{ path: "/*", module: source("worker.ts") }],
     llms: agentsSection(Object.keys(skills)),
-    files: ({ pages, site }) => {
+    files: async ({ pages, site }) => {
       content = siteContent(pages);
       sitemap = site !== undefined;
-      return [{ path: contentPath, content: JSON.stringify(content) }, ...agentSkillFiles(skills)];
+      descriptions = await skillDescriptions(skills);
+      return [{ path: contentPath, content: JSON.stringify(content) }, ...agentSkillFiles(skills, descriptions)];
     },
     vite: {
       name: "vaporpress:acidcat",
@@ -102,7 +103,7 @@ export const acidcat = (options: AcidCatOptions = {}): VaporpressPlugin => {
             serviceDocs: options.serviceDocs ?? {},
             sitemap,
             aiCatalog: options.aiCatalog ?? {},
-            skillDescriptions: Object.fromEntries(Object.entries(skills).map(([name, files]) => [name, skillDescription(name, files)])),
+            skillDescriptions: descriptions,
           };
           return `export default { ...${JSON.stringify(server)}, skills: ${skillsSource(skills)} };`;
         }

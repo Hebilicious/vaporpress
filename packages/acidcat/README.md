@@ -38,10 +38,10 @@ The worker routes answer these requests:
 | `/api/*` | The HTTP surface |
 | `/.well-known/mcp/server-card.json` | The Server Card of the MCP server |
 | `/.well-known/api-catalog` | The API Catalog of RFC 9727 (`application/linkset+json`), with a `service-desc` link to the catalog of the HTTP surface and to the Server Card, and a `service-doc` link for each of `serviceDocs.http` and `serviceDocs.mcp` |
-| `/.well-known/ai-catalog.json` | An AI Catalog (`application/ai-catalog+json`) with an entry for the Server Card, and an entry for the archive of each skill |
+| `/.well-known/ai-catalog.json` | An AI Catalog (`application/ai-catalog+json`) with an entry for the Server Card, with the identifier `urn:air:<host>:server:<name>`, and an entry for the archive of each skill, with the identifier `urn:air:<host>:skill:<skill>`. `<name>` is the option `name`, or `site` |
 | A `GET` or `HEAD` request for `/api` or `/api/` | A `302` redirect to `/api/capabilities` |
 | A `GET` or `HEAD` request for a page with `Accept: text/markdown` | The Markdown of the page, with `Vary: Accept`, `Cache-Control: public, max-age=0, must-revalidate` and an `ETag` from the SHA-256 digest of the Markdown. A request whose `If-None-Match` has that `ETag` gets `304 Not Modified` |
-| Another `GET` or `HEAD` request for a page | When the platform gives the binding `ASSETS`, as [`@vaporpress/cloudflare`](../cloudflare/README.md) does, the HTML of the page from `ASSETS`. A `200` response gets `Vary: Accept` and the [`Link` header](#the-link-header). Any other response from `ASSETS` stays as it is. With no `ASSETS`, as in the dev server, the route gives the request to the next route |
+| Another `GET` or `HEAD` request for a page | When the platform gives the binding `ASSETS`, as [`@vaporpress/cloudflare`](../cloudflare/README.md) does, the HTML of the page from `ASSETS`. A `200` HTML response gets `Vary: Accept` and the [`Link` header](#the-link-header). With another response from `ASSETS`, or with no `ASSETS`, as in the dev server, the route gives the request to the next route |
 
 The two catalogs have `Access-Control-Allow-Origin: *` and `Cache-Control: public, max-age=3600`.
 
@@ -98,7 +98,7 @@ export default defineConfig({
 
 | Option | Value | Default |
 | --- | --- | --- |
-| `serviceDocs.site` | The documentation for humans of the site. The `Link` header links it with `service-doc` | No link |
+| `serviceDocs.site` | The documentation for humans of the site. The `Link` header links it with `service-doc`. A path is relative to the origin of the request | No link |
 | `serviceDocs.http` | The documentation of the HTTP API. The API Catalog links it with `service-doc`. A path is relative to the origin of the request | No link |
 | `serviceDocs.mcp` | The documentation of the MCP server. The API Catalog links it with `service-doc`. A path is relative to the origin of the request | No link |
 | `aiCatalog.host` | The `displayName` of the host of the AI Catalog | The title of the site |

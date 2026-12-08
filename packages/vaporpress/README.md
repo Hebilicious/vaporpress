@@ -282,7 +282,7 @@ The default plugin `acidcat` ([`@vaporpress/acidcat`](../acidcat/README.md)) giv
 
 - The capabilities `site.pages.list`, `site.pages.read` and `site.pages.search`, over WebMCP in the page, over MCP at `/mcp`, and over HTTP at `/api/capabilities/<id>`.
 - The discovery files: `/.well-known/api-catalog`, `/.well-known/ai-catalog.json` and `/.well-known/mcp/server-card.json`, and a redirect from `/api` to `/api/capabilities`.
-- The Markdown of a page for a request with `Accept: text/markdown`. With an adapter that gives the binding `ASSETS`, an HTML page has `Vary: Accept` and a `Link` header to the discovery files: see [The Link header](../acidcat/README.md#the-link-header).
+- The Markdown of a page for a request with `Accept: text/markdown`, and [the `Link` header](../acidcat/README.md#the-link-header) on an HTML page.
 - At build time, `/content.json`, which the WebMCP tools read.
 
 The routes need an adapter. A static host serves only the files and the WebMCP tools.
@@ -511,7 +511,7 @@ On the first page of a visit, the script of the page does not hold the static HT
 | `vaporpress/vite` | `vaporpress(options)` | The Vite plugins: Markdown pages, Vue in Vapor mode, routes from files, data modules, the dev server and the static build |
 | | `definePlugin(plugin)`, `VaporpressPlugin`, `RouteHandler` | A plugin of the site. See [Plugins](#plugins) |
 | | `acidcat(options)`, `defaultPlugins` | The default plugin for agents, and the list of the default plugins. See [Agents](#agents) |
-| | `readSkill(directory)`, `readSkills(directory)` | The files of an agent skill, and each skill in the folders of a directory, for the option `skills` of `acidcat`. See [The MCP server](../acidcat/README.md#the-mcp-server) |
+| | `readSkill(directory)`, `readSkills(directory)` | For the option `skills` of `acidcat`. See [The MCP server](../acidcat/README.md#the-mcp-server) |
 | | `siteFiles(options)` | The default plugin that writes the sitemap, `robots.txt`, `llms.txt`, the Markdown of each page and the social card of each page with no other image, and adds the head links. See [Site files](#site-files) |
 | | `inlineScript(file)` | Bundles a module and its imports into one inline `<script>` element, for the head of a page. See [A control that answers before hydration](#a-control-that-answers-before-hydration) |
 | `vaporpress/client` | `defineSite(site)` | The site: `layout`, `title`, `head`, `scrollBehavior` and `enhance({ app, router })` |

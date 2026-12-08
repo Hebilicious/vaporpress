@@ -3,11 +3,7 @@ import capabilities from "virtual:vaporpress-acidcat/capabilities";
 import content from "virtual:vaporpress-acidcat/content";
 import server from "virtual:vaporpress-acidcat/mcp";
 import type { RouteHandler } from "@vaporpress/core/vite";
-import { agentTarget, normalizePath, siteApp, skillArchivePath, skillsIndexPath } from "./app.ts";
-
-const mcpPath = "/mcp";
-const apiBase = "/api";
-const serverCardPath = `${mcpPath}/server-card`;
+import { agentTarget, apiBase, apiCatalogLink, mcpPath, normalizePath, serverCardLink, siteApp, skillArchivePath, skillsIndexPath } from "./app.ts";
 
 const app = siteApp(content, capabilities, server.skills);
 const context = { content };
@@ -17,12 +13,14 @@ const http = httpHandler(app, { target: agentTarget, base: apiBase, allowedOrigi
 const json = (body: object, contentType: string): Response =>
   new Response(`${JSON.stringify(body, null, 2)}\n`, { headers: { "Content-Type": contentType, "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=3600" } });
 
-const serviceDoc = (origin: string, doc: string | undefined): object => (doc === undefined ? {} : { "service-doc": [{ href: new URL(doc, origin).href, type: "text/html" }] });
+const absolute = (origin: string, link: { readonly href: string; readonly type: string }) => ({ href: new URL(link.href, origin).href, type: link.type });
+
+const serviceDoc = (origin: string, doc: string | undefined): object => (doc === undefined ? {} : { "service-doc": [absolute(origin, { href: doc, type: "text/html" })] });
 
 const apiCatalog = (origin: string): object => ({
   linkset: [
-    { anchor: `${origin}${apiBase}`, "service-desc": [{ href: `${origin}${apiBase}/catalog`, type: "application/json" }], ...serviceDoc(origin, server.serviceDocs.http) },
-    { anchor: `${origin}${mcpPath}`, "service-desc": [{ href: `${origin}${serverCardPath}`, type: "application/mcp-server-card+json" }], ...serviceDoc(origin, server.serviceDocs.mcp) },
+    { anchor: `${origin}${apiBase}`, "service-desc": [absolute(origin, apiCatalogLink)], ...serviceDoc(origin, server.serviceDocs.http) },
+    { anchor: `${origin}${mcpPath}`, "service-desc": [absolute(origin, serverCardLink)], ...serviceDoc(origin, server.serviceDocs.mcp) },
   ],
 });
 
@@ -34,12 +32,12 @@ const aiCatalog = (origin: string): object => {
     host: { displayName: options.host ?? content.title, identifier: origin },
     entries: [
       {
-        identifier: `urn:air:${host}:server:site`,
+        identifier: `urn:air:${host}:server:${server.name ?? "site"}`,
         displayName: content.title,
         description: content.description,
         ...options.server,
-        type: "application/mcp-server-card+json",
-        url: `${origin}${serverCardPath}`,
+        type: serverCardLink.type,
+        url: absolute(origin, serverCardLink).href,
       },
       ...Object.entries(server.skillDescriptions).map(([name, description]) => ({
         identifier: `urn:air:${host}:skill:${name}`,
@@ -55,12 +53,17 @@ const aiCatalog = (origin: string): object => {
 
 const hasSkills = Object.keys(server.skills).length > 0;
 
-const linkHeader = (markdown: string | undefined): string =>
+const linkTarget = (origin: string, href: string): string => {
+  const url = new URL(href, origin);
+  return url.origin === origin ? `${url.pathname}${url.search}${url.hash}` : url.href;
+};
+
+const linkHeader = (origin: string, markdown: string | undefined): string =>
   [
     `</.well-known/api-catalog>; rel="api-catalog"`,
-    `<${apiBase}/catalog>; rel="service-desc"; type="application/json"`,
-    `<${serverCardPath}>; rel="service-desc"; type="application/mcp-server-card+json"`,
-    ...(server.serviceDocs.site === undefined ? [] : [`<${server.serviceDocs.site}>; rel="service-doc"; type="text/html"`]),
+    `<${apiCatalogLink.href}>; rel="service-desc"; type="${apiCatalogLink.type}"`,
+    `<${serverCardLink.href}>; rel="service-desc"; type="${serverCardLink.type}"`,
+    ...(server.serviceDocs.site === undefined ? [] : [`<${linkTarget(origin, server.serviceDocs.site)}>; rel="service-doc"; type="text/html"`]),
     `</llms.txt>; rel="describedby"; type="text/plain"`,
     ...(hasSkills ? [`<${skillsIndexPath}>; rel="describedby"; type="application/json"`] : []),
     ...(server.sitemap ? [`</sitemap-index.xml>; rel="sitemap"; type="application/xml"`] : []),
@@ -80,10 +83,10 @@ const html = async (request: Request, path: string, env: unknown): Promise<Respo
   if (!hasAssets(env) || !isPagePath(path)) return undefined;
   const markdown = `${path.endsWith("/") ? path : `${path}/`}index.md`;
   const [page, markdownFile] = await Promise.all([env.ASSETS.fetch(request), env.ASSETS.fetch(new Request(new URL(markdown, request.url), { method: "HEAD" }))]);
-  if (page.status !== 200) return page;
+  if (page.status !== 200 || !(page.headers.get("Content-Type") ?? "").startsWith("text/html")) return undefined;
   const response = new Response(page.body, page);
   response.headers.set("Vary", "Accept");
-  response.headers.set("Link", linkHeader(markdownFile.ok ? markdown : undefined));
+  response.headers.set("Link", linkHeader(new URL(request.url).origin, markdownFile.ok ? markdown : undefined));
   return response;
 };
 
@@ -124,7 +127,7 @@ const handler: RouteHandler = async (request, { env }) => {
   if (path === mcpPath || path.startsWith(`${mcpPath}/`)) return mcp(request);
   if (read && (path === apiBase || path === `${apiBase}/`)) return Response.redirect(new URL(`${apiBase}/capabilities`, url).href, 302);
   if (path.startsWith(`${apiBase}/`)) return http(request);
-  if (path === "/.well-known/mcp/server-card.json") return mcp(new Request(new URL(serverCardPath, url), request));
+  if (path === "/.well-known/mcp/server-card.json") return mcp(new Request(new URL(serverCardLink.href, url), request));
   if (path === "/.well-known/api-catalog") return json(apiCatalog(url.origin), "application/linkset+json");
   if (path === "/.well-known/ai-catalog.json") return json(aiCatalog(url.origin), "application/ai-catalog+json");
   if (!read) return undefined;

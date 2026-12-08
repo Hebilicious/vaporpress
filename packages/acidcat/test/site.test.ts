@@ -172,12 +172,12 @@ test("a capability, a skill in the MCP server and in llms.txt, and the name and 
   assert.deepEqual(result.structuredContent, { greeting: "Hello Ada, the site has 3 pages." });
   const skills = new SkillsClient(client);
   const { skills: listed } = await skills.list();
-  assert.deepEqual(listed.map((skill) => skill.frontmatter.name), ["tea"]);
-  const [skill] = listed;
+  assert.deepEqual(listed.map((skill) => skill.frontmatter.name).sort(), ["coffee", "tea"]);
+  const skill = listed.find((candidate) => candidate.frontmatter.name === "tea");
   assert.ok(skill !== undefined);
   assert.equal(new TextDecoder().decode((await skills.read(skill, "SKILL.md")).bytes), await readFile(join(fixture, "skills/tea/SKILL.md"), "utf8"));
   assert.deepEqual(await serverCard(withCapability), { name: "test.site/tea-site", version: "2.0.0" });
-  assert.match(await readFile(join(fixture, "dist/capability/llms.txt"), "utf8"), /\n- \[Agent skills\]\(https:\/\/tea\.example\/mcp\): the skills tea, through the MCP skills extension.*\n- \[Agent Skills index\]\(https:\/\/tea\.example\/\.well-known\/agent-skills\/index\.json\)/);
+  assert.match(await readFile(join(fixture, "dist/capability/llms.txt"), "utf8"), /\n- \[Agent skills\]\(https:\/\/tea\.example\/mcp\): the skills coffee, tea, through the MCP skills extension.*\n- \[Agent Skills index\]\(https:\/\/tea\.example\/\.well-known\/agent-skills\/index\.json\)/);
   await client.close();
 });
 
@@ -185,9 +185,13 @@ test("the Agent Skills index, the Link header, the API Catalog and the AI Catalo
   assert.ok(withCapability);
   const dist = join(fixture, "dist/capability");
   const archive = await readFile(join(dist, ".well-known/agent-skills/tea.tar.gz"));
+  const digest = async (name: string): Promise<string> => `sha256:${createHash("sha256").update(await readFile(join(dist, `.well-known/agent-skills/${name}.tar.gz`))).digest("hex")}`;
   assert.deepEqual(JSON.parse(await readFile(join(dist, ".well-known/agent-skills/index.json"), "utf8")), {
     $schema: "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
-    skills: [{ name: "tea", type: "archive", description: "Brew tea with the pages of the fixture site.", url: "/.well-known/agent-skills/tea.tar.gz", digest: `sha256:${createHash("sha256").update(archive).digest("hex")}` }],
+    skills: [
+      { name: "coffee", type: "archive", description: "Brew coffee with the pages of the fixture site.", url: "/.well-known/agent-skills/coffee.tar.gz", digest: await digest("coffee") },
+      { name: "tea", type: "archive", description: "Brew tea with the pages of the fixture site.", url: "/.well-known/agent-skills/tea.tar.gz", digest: await digest("tea") },
+    ],
   });
   const tar = gunzipSync(archive);
   const skill = await readFile(join(fixture, "skills/tea/SKILL.md"));
@@ -214,7 +218,8 @@ test("the Agent Skills index, the Link header, the API Catalog and the AI Catalo
     specVersion: "1.0",
     host: { displayName: "Tea", identifier: "http://site.test" },
     entries: [
-      { identifier: "urn:air:site.test:server:site", displayName: "Tea site", description: "A site that tests the agent plugin.", representativeQueries: ["How do I brew tea?"], type: "application/mcp-server-card+json", url: "http://site.test/mcp/server-card" },
+      { identifier: "urn:air:site.test:server:tea-site", displayName: "Tea site", description: "A site that tests the agent plugin.", representativeQueries: ["How do I brew tea?"], type: "application/mcp-server-card+json", url: "http://site.test/mcp/server-card" },
+      { identifier: "urn:air:site.test:skill:coffee", displayName: "coffee", description: "Brew coffee with the pages of the fixture site.", type: "application/gzip", url: "http://site.test/.well-known/agent-skills/coffee.tar.gz" },
       { identifier: "urn:air:site.test:skill:tea", displayName: "tea", description: "Brew tea with the pages of the fixture site.", representativeQueries: ["Brew a cup of tea"], type: "application/gzip", url: "http://site.test/.well-known/agent-skills/tea.tar.gz" },
     ],
   });
