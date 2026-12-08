@@ -62,13 +62,17 @@ const lead = (node: Element, tabs: readonly Element[]): ElementContent[] => {
 
 const isCallout = (node: Element): boolean => node.tagName === "aside" || roleOf(node) === "note";
 
+const hasContent = (nodes: readonly ElementContent[]): boolean =>
+  nodes.some((node) => (node.type === "text" ? node.value.trim() !== "" : node.type === "element" && (node.tagName === "img" || hasContent(node.children))));
+
 const clean = (node: Element, tabs: readonly Element[]): ElementContent[] =>
   node.children.flatMap((child): ElementContent[] => {
     if (child.type === "comment") return [];
     if (child.type !== "element") return [child];
     if (isDropped(child, node)) return [];
     const element = child.tagName === "pre" ? withLanguage(child, node) : isCallout(child) ? { ...child, tagName: "blockquote" } : child;
-    return [{ ...element, children: [...lead(element, tabs), ...clean(element, tabs)] }];
+    const children = [...lead(element, tabs), ...clean(element, tabs)];
+    return element.tagName === "a" && !hasContent(children) ? [] : [{ ...element, children }];
   });
 
 export const descriptionQuote = ({ description }: PageData): string[] => (description === undefined || description === "" ? [] : [`> ${description}`]);
