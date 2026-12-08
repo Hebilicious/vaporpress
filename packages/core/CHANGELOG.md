@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/Hebilicious/vaporpress/compare/@vaporpress/core@0.6.0...@vaporpress/core@0.6.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **core:** write no link that has no text in the Markdown of a page ([#40](https://github.com/Hebilicious/vaporpress/issues/40)) ([700186a](https://github.com/Hebilicious/vaporpress/commit/700186aa51b65fbf983dc8a2ab8ff9838c8a5aa1))
+
 ## [0.6.0](https://github.com/Hebilicious/vaporpress/compare/@vaporpress/core@0.5.0...@vaporpress/core@0.6.0) (2026-12-08)
 
 
