@@ -12,6 +12,7 @@ const builds = {
     root,
     app: "src/app.ts",
     site: "https://tea.example",
+    pageMarkdownFiles: { "/": "home.md" },
     plugins: [
       acidcat({
         capabilities: "src/capabilities.ts",

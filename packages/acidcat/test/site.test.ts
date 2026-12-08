@@ -224,6 +224,17 @@ test("the Agent Skills index, the Link header, the API Catalog and the AI Catalo
   });
 });
 
+test("a page with its own Markdown file gives that Markdown to index.md, llms-full.txt, llms.txt and an agent, and a page with none is unchanged", async () => {
+  assert.ok(withCapability);
+  const home = "# Fixture\n\n> A site that tests the agent plugin.\n\nThe own Markdown of the home of the fixture.\n## Pages\n\n- [Guide](/guide/)\n";
+  const dist = join(fixture, "dist/capability");
+  assert.equal(await readFile(join(dist, "index.md"), "utf8"), home);
+  assert.ok((await readFile(join(dist, "llms-full.txt"), "utf8")).startsWith(home));
+  assert.ok((await readFile(join(dist, "llms.txt"), "utf8")).startsWith(`${home.slice(0, home.indexOf("\n## Pages"))}\n\n## Guide\n`));
+  assert.equal(await (await withCapability(new Request("http://site.test/", { headers: { Accept: "text/markdown" } }))).text(), home);
+  assert.equal(await readFile(join(dist, "guide/index.md"), "utf8"), await readFile(join(fixture, "dist/production/guide/index.md"), "utf8"));
+});
+
 test("a site that turns the plugin off has no agent route, no agent file and no agent script", async () => {
   assert.equal(off?.hasWorker, false);
   const dist = join(fixture, "dist/off");

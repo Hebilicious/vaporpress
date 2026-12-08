@@ -1,5 +1,5 @@
 import { globSync } from "node:fs";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { dirname, extname, join, relative, resolve } from "node:path";
 import { buffer } from "node:stream/consumers";
@@ -57,6 +57,8 @@ export interface VaporpressOptions extends DocumentOptions {
   /** Options for `@vitejs/plugin-vue`. The framework compiles every component in Vapor mode. */
   readonly vue?: VueOptions;
   readonly alwaysRenderSlots?: readonly string[];
+  /** The Markdown file of a page, by the URL of the page, such as `{ "/": "src/home.md" }`. The path is relative to the root of the site. The plugins use the content of the file in place of the Markdown that they make from the HTML of the page. */
+  readonly pageMarkdownFiles?: Readonly<Record<string, string>>;
   /** The plugins of the site. They run after the default plugins. */
   readonly plugins?: readonly VaporpressPlugin[];
   /** The names of the default plugins to turn off. */
@@ -154,8 +156,20 @@ export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (opti
   const siteRoot = resolve(options.root ?? process.cwd());
   const pluginContext: PluginContext = { site: options.site };
   const llms = plugins.flatMap((plugin) => (plugin.llms === undefined ? [] : [plugin.llms]));
-  const pluginFiles = (pages: readonly RenderedPage[]): Promise<readonly PluginFile[]> =>
-    Promise.all(plugins.map(async (plugin) => (await plugin.files?.({ ...pluginContext, root: siteRoot, pages, llms })) ?? [])).then((lists) => lists.flat());
+  const withMarkdownFiles = async (pages: readonly RenderedPage[]): Promise<readonly RenderedPage[]> => {
+    const files = options.pageMarkdownFiles ?? {};
+    const missing = Object.keys(files).filter((url) => !pages.some((page) => page.url === url));
+    if (missing.length > 0) throw new Error(`pageMarkdownFiles names ${missing.join(", ")}, which the site has no page for.`);
+    return Promise.all(pages.map(async (page) => {
+      const file = files[page.url];
+      return file === undefined ? page : { ...page, markdown: await readFile(resolve(siteRoot, file), "utf8") };
+    }));
+  };
+  const pluginFiles = async (rendered: readonly RenderedPage[]): Promise<readonly PluginFile[]> => {
+    const pages = await withMarkdownFiles(rendered);
+    const lists = await Promise.all(plugins.map(async (plugin) => (await plugin.files?.({ ...pluginContext, root: siteRoot, pages, llms })) ?? []));
+    return lists.flat();
+  };
   const pagesDir = resolve(siteRoot, options.pages ?? "pages");
   const routeFiles = new Map<string, string>();
   const slotComponents = new Set(options.alwaysRenderSlots);
