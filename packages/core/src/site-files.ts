@@ -4,6 +4,7 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
+import { markdownToMdast } from "satteri";
 import type { Logger } from "vite";
 import type { PageData } from "./page.ts";
 import { descriptionQuote, pageMarkdown } from "./page-markdown.ts";
@@ -110,31 +111,18 @@ const robotsText = (site: string | undefined, contentSignal: SiteFilesOptions["c
   ].join("\n");
 };
 
-const fenceOf = (line: string): string | undefined => /^(`{3,}|~{3,})/.exec(line)?.[1];
-
-const nextFence = (fence: string | undefined, line: string): string | undefined => {
-  const marker = fenceOf(line);
-  if (fence === undefined) return marker;
-  const closes = marker !== undefined && marker[0] === fence[0] && marker.length >= fence.length && line.trim() === marker;
-  return closes ? undefined : fence;
-};
-
 const homeSummary = (home: RenderedPage | undefined): string => {
   if (home === undefined) return "# ";
   const head = [`# ${home.page.title}`, ...descriptionQuote(home.page)];
-  const introduction: string[] = [];
-  let fence: string | undefined;
-  for (const block of pageMarkdown(home).trim().split("\n\n")) {
-    if (fence === undefined && head.includes(block)) continue;
-    const lines: string[] = [];
-    for (const line of block.split("\n")) {
-      if (fence === undefined && line.startsWith("## ")) return [...head, ...introduction, ...(lines.length === 0 ? [] : [lines.join("\n")])].join("\n\n");
-      lines.push(line);
-      fence = nextFence(fence, line);
-    }
-    introduction.push(lines.join("\n"));
-  }
-  return [...head, ...introduction].join("\n\n");
+  const markdown = pageMarkdown(home);
+  const { children } = markdownToMdast(markdown, { features: { gfm: true } });
+  const sectionAt = children.findIndex((node) => node.type === "heading" && node.depth === 2);
+  const introduction = children.slice(0, sectionAt === -1 ? children.length : sectionAt).flatMap((node) => {
+    const start = node.position?.start.offset;
+    const end = node.position?.end.offset;
+    return start === undefined || end === undefined ? [] : [markdown.slice(start, end)];
+  });
+  return [...head, ...introduction.filter((block) => !head.includes(block))].join("\n\n");
 };
 
 const sectionOf = (url: string): string => /^\/[^/]+\//.exec(url)?.[0] ?? url;

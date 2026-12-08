@@ -336,7 +336,7 @@ A file in the public folder of Vite (`public/`) replaces the file that the plugi
 
 `llms.txt` has these parts, in this order:
 
-1. The summary of the site: the title of the homepage as an `h1`, its description as a quote, then the Markdown of the homepage up to its first `##` heading. The Markdown of the homepage comes from its file in `pageMarkdownFiles` when it has one. An `h1` of the homepage that repeats its title is not in the summary. Other content before the first `##` heading stays, such as the text of a hero section. Write the introduction of the site before the first `##` heading of the homepage.
+1. The summary of the site: the title of the homepage as an `h1`, its description as a quote, then the Markdown of the homepage up to its first `##` heading at the top level, outside a quote, a list or a code block. The Markdown of the homepage comes from its file in `pageMarkdownFiles` when it has one. An `h1` of the homepage that repeats its title is not in the summary. Other content before the first `##` heading stays, such as the text of a hero section. Write the introduction of the site before the first `##` heading of the homepage.
 2. One list for each section of the site, in the order of the pages. A section holds the pages whose URL starts with the same first segment, such as `/guide/` and `/guide/setup/`. Its heading is the value of its prefix in the option `llmsSections`, such as `siteFiles({ llmsSections: { "/guide/": "Guides" } })`. Without a value, the heading is the title of its index page, such as the page `/guide/`, or else the segment. The index page comes first. The homepage is in no list. Each item links to the Markdown of the page, with its description.
 3. The `llms` section of each plugin, in the order of the plugins, such as the links of [`acidcat`](#agents) to its MCP server and its HTTP API. To add a section of the site, give a plugin with only `name` and `llms` to `plugins`: `definePlugin({ name: "llms-links", llms: "## Links\n\n- [Repository](https://github.com/me/docs)" })`.
 4. `## Optional`, with the link to `llms-full.txt`.
@@ -543,7 +543,7 @@ On the first page of a visit, the script of the page does not hold the static HT
 | `exclude` | none | Globs of files in the folder of the pages that are not pages |
 | `extraPages` | none | A function that returns the pages whose files are in other folders |
 | `markdown` | — | See [Markdown pages](#markdown-pages) |
-| `pageMarkdownFiles` | none | The Markdown file of a page, by the URL of the page, relative to `root`, such as `{ "/": "src/home.md" }`. The Markdown of the page, `llms-full.txt`, the summary of `llms.txt` and the agents get the content of the file in place of the Markdown of the HTML. See [The Markdown of a page](../core/README.md#the-markdown-of-a-page) |
+| `pageMarkdownFiles` | none | The Markdown file of a page, by the URL of the page, relative to `root`. See [The Markdown of a page](../core/README.md#the-markdown-of-a-page) |
 | `lang`, `headHtml` | `"en"`, none | The language of each page, and the HTML that the head of every page has |
 | `search` | `false` | Writes the search index of the built pages. See [Search](#search) |
 | `transformHtml(html, page, { files })` | none | Changes the HTML file of each page before the build writes it. The search index and the plugins, such as the Markdown of each page, read the HTML that it returns. The Markdown of a page with a file in `pageMarkdownFiles` comes from that file. `files` lists the path of each file of the client build, for example to preload a font |
