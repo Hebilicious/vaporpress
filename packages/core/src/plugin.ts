@@ -12,7 +12,7 @@ export interface RenderedPage {
   readonly head: string;
   /** The text of the content that the page marks with `data-search`, as the search indexes it. */
   readonly text: string;
-  /** The content of the Markdown file that the option `pageMarkdownFiles` of `vaporpress` gives for the page. */
+  /** The content of the Markdown file that the option `pageMarkdownFiles` of `vaporpress` or a virtual page gives for the page. */
   readonly markdown?: string;
 }
 
@@ -20,6 +20,48 @@ export interface PluginContext {
   /** The public URL of the site, from the option `site` of `vaporpress`, such as `https://docs.example.com`. */
   readonly site: string | undefined;
 }
+
+export interface PluginPagesContext extends PluginContext {
+  /** The folder of the site. */
+  readonly root: string;
+}
+
+export type VirtualPageData = Omit<PageData, "path" | "frontmatter" | "headings"> & Partial<Pick<PageData, "frontmatter" | "headings">>;
+
+export interface FilePage {
+  /** The path of the route, such as `/spec/catalog`. */
+  readonly path: string;
+  /** The absolute path of the `.md` or `.vue` file of the page. */
+  readonly file: string;
+  /** Markdown for `pageMarkdown`, in place of the Markdown converted from the rendered HTML. */
+  readonly markdown?: string;
+}
+
+export interface VirtualMarkdownPage {
+  /** The path of the route, such as `/reference/mount`. */
+  readonly path: string;
+  /** Markdown source compiled as a Markdown page, with no file on disk. */
+  readonly markdown: string;
+  /** Absolute paths of files that the page depends on, so the dev server reloads when one changes. */
+  readonly watch?: readonly string[];
+}
+
+export interface VirtualComponentPage {
+  /** The path of the route, such as `/reference/mount`. */
+  readonly path: string;
+  /** The Vapor component module of the page: an absolute path, a path relative to the root of the site, or a package specifier. */
+  readonly component: string;
+  /** JSON-serializable props passed to the component. */
+  readonly props?: Readonly<Record<string, unknown>>;
+  /** Page data returned by `usePage()`. */
+  readonly page: VirtualPageData;
+  /** Markdown for `pageMarkdown`, in place of the Markdown converted from the rendered HTML. */
+  readonly markdown?: string;
+  /** Absolute paths of files that the page depends on, so the dev server reloads when one changes. */
+  readonly watch?: readonly string[];
+}
+
+export type ExtraPage = FilePage | VirtualMarkdownPage | VirtualComponentPage;
 
 export interface PluginFilesContext extends PluginContext {
   /** The folder of the site. */
@@ -64,6 +106,8 @@ export interface VaporpressPlugin {
   readonly enhance?: string;
   /** A module whose default export is a `PluginHead` function. It runs on the server for each page, and the build writes its tags in the HTML of the page. The browser does not run it in the build, so a page change in the browser removes its tags. The dev server renders the pages in the browser, so there it runs in the browser. */
   readonly head?: string;
+  /** Additional pages contributed by the plugin, as files or virtual Markdown or component pages. */
+  readonly pages?: (context: PluginPagesContext) => readonly ExtraPage[] | Promise<readonly ExtraPage[]>;
   /** The routes of the `worker` environment. */
   readonly routes?: readonly WorkerRoute[];
   /** The files that the build writes next to the pages, and that the dev server serves. */

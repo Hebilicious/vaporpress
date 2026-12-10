@@ -1,4 +1,4 @@
-import { globSync } from "node:fs";
+import { existsSync, globSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { dirname, extname, join, matchesGlob, relative, resolve } from "node:path";
@@ -16,16 +16,17 @@ import type { ImageOptions } from "./images.ts";
 import { leanTemplates } from "./lean.ts";
 import { compileMarkdown } from "./markdown.ts";
 import type { MarkdownOptions } from "./markdown.ts";
-import { isServerEntry, prerender, renderPages } from "./prerender.ts";
+import { isServerEntry, pageUrl, prerender, renderPages } from "./prerender.ts";
 import type { DocumentOptions } from "./prerender.ts";
 import { searchIndexJson, searchMeta } from "./search-index.ts";
 import { devPageUrl, devSearchIndexUrl } from "./search-shared.ts";
 import { appModuleCode, pluginRoutes, routesModuleCode, selectPlugins } from "./plugin.ts";
-import type { PluginContext, PluginFile, RenderedPage, VaporpressPlugin } from "./plugin.ts";
+import type { ExtraPage, FilePage, PluginContext, PluginFile, PluginFilesContext, PluginHead, PluginPagesContext, RenderedPage, RouteContext, RouteHandler, VaporpressPlugin, VirtualComponentPage, VirtualMarkdownPage, VirtualPageData, WorkerRoute } from "./plugin.ts";
+import type { PageData } from "./page.ts";
 
 export type { BuildFiles } from "./prerender.ts";
 export { definePlugin } from "./plugin.ts";
-export type { PluginContext, PluginFile, PluginFilesContext, PluginHead, RenderedPage, RouteContext, RouteHandler, VaporpressPlugin, WorkerRoute } from "./plugin.ts";
+export type { ExtraPage, FilePage, PluginContext, PluginFile, PluginFilesContext, PluginHead, PluginPagesContext, RenderedPage, RouteContext, RouteHandler, VaporpressPlugin, VirtualComponentPage, VirtualMarkdownPage, VirtualPageData, WorkerRoute };
 export { pageMarkdown } from "./page-markdown.ts";
 export { siteFiles } from "./site-files.ts";
 export type { CardInput, SiteFilesOptions } from "./site-files.ts";
@@ -46,7 +47,7 @@ export interface VaporpressOptions extends DocumentOptions {
   /** Globs of files in the folder of the pages that are not pages, relative to that folder. */
   readonly exclude?: readonly string[];
   readonly markdown?: MarkdownOptions;
-  /** Pages whose files are outside the folder of the pages, such as the files of a specification in another folder of the repository. */
+  /** Additional pages outside the folder of the pages, as files or virtual Markdown or component pages. */
   readonly extraPages?: () => readonly ExtraPage[] | Promise<readonly ExtraPage[]>;
   /** The image service: WebP files at several widths, and the size of each image. `false` keeps each image as it is. */
   readonly images?: false | ImageOptions;
@@ -65,13 +66,6 @@ export interface VaporpressOptions extends DocumentOptions {
   readonly disablePlugins?: readonly string[];
 }
 
-export interface ExtraPage {
-  /** The path of the route, such as `/spec/catalog`. */
-  readonly path: string;
-  /** The absolute path of the `.md` or `.vue` file of the page. */
-  readonly file: string;
-}
-
 // The npm package runs this module from dist/, and Vite compiles the entries from the sources in src/.
 const clientEntry = fileURLToPath(new URL("../src/client/entry-client.ts", import.meta.url));
 const serverEntry = fileURLToPath(new URL("../src/client/entry-server.ts", import.meta.url));
@@ -82,6 +76,80 @@ const routesModule = "virtual:vaporpress/routes";
 const resolvedRoutesModule = `\0${routesModule}`;
 export const clientEntryName = "vaporpress";
 const leanQuery = "?lean";
+
+interface ResolvedExtraPage {
+  readonly path: string;
+  readonly moduleId: string;
+  readonly manifestKey: string;
+  readonly virtualSource?: string;
+  readonly markdown?: string;
+  readonly watch?: readonly string[];
+}
+
+const trimSlashes = (path: string): string => path.replace(/^\/+|\/+$/g, "");
+
+const normalizePagePath = (path: string): string => {
+  const trimmed = trimSlashes(path);
+  return trimmed === "" ? "/" : `/${trimmed}`;
+};
+
+const virtualPageSlug = (path: string): string => {
+  const trimmed = trimSlashes(path);
+  return trimmed === "" ? "index" : trimmed.replaceAll(/[^A-Za-z0-9/-]/g, (char) => `_x${(char.codePointAt(0) ?? 0).toString(16)}_`);
+};
+
+const resolveComponent = (siteRoot: string, component: string): string => {
+  if (component.startsWith("/")) return component;
+  const candidate = resolve(siteRoot, component);
+  return existsSync(candidate) ? candidate : component;
+};
+
+const componentPageSfc = (component: string, props: Readonly<Record<string, unknown>> | undefined, page: VirtualPageData): string => {
+  const data: Omit<PageData, "path"> = {
+    title: page.title,
+    ...(page.description === undefined ? {} : { description: page.description }),
+    frontmatter: page.frontmatter ?? {},
+    headings: page.headings ?? [],
+    ...(page.file === undefined ? {} : { file: page.file }),
+  };
+  const hasProps = props !== undefined && Object.keys(props).length > 0;
+  return [
+    `<script>\nexport default { __page: ${JSON.stringify(data)} }\n</script>`,
+    `<script setup vapor>\nimport Page from ${JSON.stringify(component)};${hasProps ? `\nconst props = ${JSON.stringify(props)};` : ""}\n</script>`,
+    `<template><Page${hasProps ? ' v-bind="props"' : ""} /></template>`,
+  ].join("\n");
+};
+
+const resolveExtraPage = (siteRoot: string, virtualDir: string, page: ExtraPage): ResolvedExtraPage => {
+  const path = normalizePagePath(page.path);
+  if ("file" in page) {
+    return {
+      path,
+      moduleId: page.file,
+      manifestKey: relative(siteRoot, page.file),
+      ...(page.markdown === undefined ? {} : { markdown: page.markdown }),
+    };
+  }
+  if ("component" in page) {
+    const moduleId = join(virtualDir, `${virtualPageSlug(path)}.vue`);
+    return {
+      path,
+      moduleId,
+      manifestKey: relative(siteRoot, moduleId),
+      virtualSource: componentPageSfc(resolveComponent(siteRoot, page.component), page.props, page.page),
+      ...(page.markdown === undefined ? {} : { markdown: page.markdown }),
+      ...(page.watch === undefined ? {} : { watch: page.watch }),
+    };
+  }
+  const moduleId = join(virtualDir, `${virtualPageSlug(path)}.md`);
+  return {
+    path,
+    moduleId,
+    manifestKey: relative(siteRoot, moduleId),
+    virtualSource: page.markdown,
+    ...(page.watch === undefined ? {} : { watch: page.watch }),
+  };
+};
 
 const splitId = (id: string): { readonly file: string; readonly query: string } => {
   const index = id.indexOf("?");
@@ -157,12 +225,15 @@ export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (opti
   const pluginContext: PluginContext = { site: options.site };
   const llms = plugins.flatMap((plugin) => (plugin.llms === undefined ? [] : [plugin.llms]));
   const withMarkdownFiles = async (pages: readonly RenderedPage[]): Promise<readonly RenderedPage[]> => {
+    await readExtraPages();
     const files = options.pageMarkdownFiles ?? {};
     const missing = Object.keys(files).filter((url) => !pages.some((page) => page.url === url));
     if (missing.length > 0) throw new Error(`pageMarkdownFiles names ${missing.join(", ")}, which the site has no page for.`);
     return Promise.all(pages.map(async (page) => {
       const file = files[page.url];
-      return file === undefined ? page : { ...page, markdown: await readFile(resolve(siteRoot, file), "utf8") };
+      if (file !== undefined) return { ...page, markdown: await readFile(resolve(siteRoot, file), "utf8") };
+      const markdown = pageMarkdowns.get(page.url);
+      return markdown === undefined ? page : { ...page, markdown };
     }));
   };
   const pluginFiles = async (rendered: readonly RenderedPage[]): Promise<readonly PluginFile[]> => {
@@ -171,14 +242,33 @@ export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (opti
     return lists.flat();
   };
   const pagesDir = resolve(siteRoot, options.pages ?? "pages");
+  const virtualDir = join(siteRoot, "node_modules/.vaporpress/virtual-pages");
   const routeFiles = new Map<string, string>();
+  const virtualPages = new Map<string, ResolvedExtraPage>();
+  const pageMarkdowns = new Map<string, string>();
+  const watchedFiles = new Set<string>();
   const slotComponents = new Set(options.alwaysRenderSlots);
   let markdownOptions: MarkdownOptions = { root: siteRoot, ...options.markdown };
-  let extraPages: Promise<readonly ExtraPage[]> | undefined;
-  const readExtraPages = (): Promise<readonly ExtraPage[]> => {
-    extraPages ??= Promise.resolve(options.extraPages?.() ?? []).then((pages) => {
-      for (const page of pages) routeFiles.set(page.path, relative(siteRoot, page.file));
-      return pages;
+  let extraPages: Promise<readonly ResolvedExtraPage[]> | undefined;
+  const readExtraPages = (): Promise<readonly ResolvedExtraPage[]> => {
+    extraPages ??= Promise.all([
+      ...plugins.map((plugin) => plugin.pages?.({ ...pluginContext, root: siteRoot }) ?? []),
+      options.extraPages?.() ?? [],
+    ]).then((lists) => {
+      virtualPages.clear();
+      pageMarkdowns.clear();
+      watchedFiles.clear();
+      const resolved = lists.flat().map((page) => resolveExtraPage(siteRoot, virtualDir, page));
+      const seenPaths = new Set<string>();
+      for (const page of resolved) {
+        if (seenPaths.has(page.path)) throw new Error(`Two pages share the path ${page.path}.`);
+        seenPaths.add(page.path);
+        routeFiles.set(page.path, page.manifestKey);
+        if (page.virtualSource !== undefined) virtualPages.set(page.moduleId, page);
+        if (page.markdown !== undefined) pageMarkdowns.set(pageUrl(page.path), page.markdown);
+        for (const file of page.watch ?? []) watchedFiles.add(file);
+      }
+      return resolved;
     });
     return extraPages;
   };
@@ -193,7 +283,7 @@ export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (opti
     async transform(code, id) {
       const { file, query } = splitId(id);
       if (!file.endsWith(".md") || (query !== "" && query !== leanQuery)) return undefined;
-      const { sfc } = await compileMarkdown(code, file, markdownOptions);
+      const { sfc } = await compileMarkdown(code, file, file.startsWith(`${virtualDir}/`) ? { ...markdownOptions, virtual: true } : markdownOptions);
       return { code: sfc, map: null };
     },
     handleHotUpdate(context) {
@@ -245,18 +335,30 @@ export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (opti
     },
     resolveId(id) {
       if (id === appModule) return resolvedAppModule;
-      return id === routesModule ? resolvedRoutesModule : undefined;
+      if (id === routesModule) return resolvedRoutesModule;
+      const { file, query } = splitId(id);
+      if (file.startsWith(`${virtualDir}/`) && (query === "" || query === leanQuery)) return id;
+      return undefined;
     },
-    load(id) {
+    async load(id) {
       if (id === resolvedAppModule) return appModuleCode(resolve(siteRoot, options.app), plugins, pluginContext, this.environment.config.consumer === "client" && this.environment.mode === "build" ? "client build" : "server or dev");
-      return id === resolvedRoutesModule ? routesModuleCode(plugins) : undefined;
+      if (id === resolvedRoutesModule) return routesModuleCode(plugins);
+      const { file } = splitId(id);
+      if (file.startsWith(`${virtualDir}/`)) {
+        await readExtraPages();
+        const entry = virtualPages.get(file);
+        if (entry === undefined || entry.virtualSource === undefined) return undefined;
+        for (const watched of entry.watch ?? []) this.addWatchFile(watched);
+        return entry.virtualSource;
+      }
+      return undefined;
     },
     async buildStart() {
       if (this.environment.name !== "client" || this.environment.mode !== "build") return;
       const excluded = options.exclude ?? [];
       const isExcluded = (file: string): boolean => excluded.some((pattern) => matchesGlob(file, pattern));
       const pageFiles = globSync("**/*.{md,vue}", { cwd: pagesDir }).filter((file) => !isExcluded(file));
-      const files = [...pageFiles.map((file) => join(pagesDir, file)), ...(await readExtraPages()).map((page) => page.file)];
+      const files = [...pageFiles.map((file) => join(pagesDir, file)), ...(await readExtraPages()).map((page) => page.moduleId)];
       for (const file of files) this.emitFile({ type: "chunk", id: `${file}${leanQuery}`, preserveSignature: "exports-only" });
     },
     transform: {
@@ -266,6 +368,21 @@ export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (opti
         if (query !== leanQuery || !isPageFile(file)) return undefined;
         return { code: leanTemplates(code, slotComponents), map: null };
       },
+    },
+    async hotUpdate({ file, server }) {
+      const target = resolve(file);
+      if (!watchedFiles.has(target)) return undefined;
+      if (this.environment.name === "client") extraPages = undefined;
+      await readExtraPages();
+      if (watchedFiles.size > 0) server.watcher.add([...watchedFiles]);
+      const modules = [...virtualPages.values()]
+        .filter((entry) => entry.watch?.includes(target) === true)
+        .flatMap((entry) => {
+          const module = this.environment.moduleGraph.getModuleById(entry.moduleId);
+          return module === undefined ? [] : [module];
+        });
+      if (this.environment.name === "ssr" && isRunnableDevEnvironment(this.environment)) this.environment.runner.clearCache();
+      return modules.length > 0 ? modules : undefined;
     },
     configureServer(server) {
       const loadServerEntry = async () => {
@@ -280,8 +397,14 @@ export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (opti
         return devFiles;
       };
       const worker = server.environments["worker"];
-      server.watcher.on("all", () => {
+      const watchVirtual = async (): Promise<void> => {
+        await readExtraPages();
+        if (watchedFiles.size > 0) server.watcher.add([...watchedFiles]);
+      };
+      void watchVirtual();
+      server.watcher.on("all", (_event, changed) => {
         devFiles = undefined;
+        if (watchedFiles.has(resolve(changed))) extraPages = undefined;
         if (worker === undefined || !isRunnableDevEnvironment(worker)) return;
         worker.moduleGraph.invalidateAll();
         worker.runner.clearCache();
@@ -370,7 +493,7 @@ export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (opti
       extensions: [".vue", ".md"],
       dts: false,
       async beforeWriteFiles(rootRoute) {
-        for (const page of await readExtraPages()) rootRoute.insert(page.path.replace(/^\//, ""), page.file);
+        for (const page of await readExtraPages()) rootRoute.insert(page.path.replace(/^\//, ""), page.moduleId);
       },
       extendRoute(route) {
         const component = route.components.get("default");

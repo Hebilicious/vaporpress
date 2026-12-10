@@ -110,7 +110,7 @@ Write the layout and the homepage of the site as its own components. Import `Rou
 | --- | --- |
 | Pages | Each `.md` and `.vue` file in the folder of the pages (`pages/` by default) is a route, as [the file-based routing of Vue Router](https://router.vuejs.org/file-based-routing/) names it. `index` is the folder itself. The URL of a page ends with a slash: `pages/guide/setup.md` is `/guide/setup/` |
 | Files that are not pages | `exclude` lists globs of files in the folder of the pages that are not routes, relative to that folder |
-| Pages from other folders | `extraPages` adds pages whose files are elsewhere, for example the files of a specification: `{ path: "/spec/catalog", file: "/abs/spec/catalog.md" }` |
+| Pages from other folders or generated data | `extraPages` (and the `pages` field of a plugin) adds pages from files elsewhere (`{ path: "/spec/catalog", file: "/abs/spec/catalog.md" }`), virtual Markdown pages (`{ path, markdown, watch? }`), or virtual Vapor component pages (`{ path, component, props?, page, markdown?, watch? }`) with no file written to disk |
 | 404 | `pages/404.md` (or `404.vue`) is written to `404.html`, and the browser shows it for every path that has no page |
 | Links | A plain `<a href="/guide/">` changes the page in the browser. A Markdown link needs no component. The browser loads the link itself when it opens in a new tab or window, goes to another origin, has `download`, or leads to a path that has no page, such as `/llms.txt` |
 | Page data | `usePage()` gives the page on screen: `path`, `title`, `description`, `frontmatter` and `headings`. A Markdown page gets them from its frontmatter and its headings. A `.vue` page gives its own with `defineOptions({ __page: { title, description } })`. `title` is required. `frontmatter` and `headings` are optional, and are `{}` and `[]` when the page does not give them |
@@ -543,7 +543,7 @@ On the first page of a visit, the script of the page does not hold the static HT
 | `app` | — | The module whose default export is the result of `defineSite`, relative to `root` |
 | `pages` | `"pages"` | The folder of the pages |
 | `exclude` | none | Globs of files in the folder of the pages that are not pages |
-| `extraPages` | none | A function that returns the pages whose files are in other folders |
+| `extraPages` | none | A function that returns pages from files in other folders, virtual Markdown pages, or virtual component pages |
 | `markdown` | — | See [Markdown pages](#markdown-pages) |
 | `pageMarkdownFiles` | none | The Markdown file of a page, by the URL of the page, relative to `root`. See [The Markdown of a page](../core/README.md#the-markdown-of-a-page) |
 | `lang`, `headHtml` | `"en"`, none | The language of each page, and the HTML that the head of every page has |

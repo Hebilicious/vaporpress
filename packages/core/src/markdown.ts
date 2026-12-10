@@ -19,6 +19,7 @@ export interface MarkdownOptions {
   readonly highlight?: Highlight;
   readonly mdastPlugins?: MdastPluginList;
   readonly hastPlugins?: HastPluginList;
+  readonly virtual?: boolean;
   /** The folder that `page.file` is relative to. */
   readonly root?: string;
   /**
@@ -110,10 +111,10 @@ const highlightCode = (highlight: Highlight) =>
 const isUrl = (src: string): boolean => /^(?:[a-z][a-z\d+.-]*:|\/\/|#)/i.test(src);
 
 /** The file of a local image, as a Markdown reader finds it: next to the page, or in the public folder for a path from the root. */
-const imageFile = (src: string, page: string, publicDir: string | undefined): string | undefined => {
+const imageFile = (src: string, page: string, publicDir: string | undefined, virtual: boolean): string | undefined => {
   if (isUrl(src)) return undefined;
   const path = decodeURI(src);
-  if (!path.startsWith("/")) return resolve(dirname(page), path);
+  if (!path.startsWith("/")) return virtual ? undefined : resolve(dirname(page), path);
   return publicDir === undefined ? undefined : join(publicDir, path);
 };
 
@@ -122,7 +123,7 @@ const imageFile = (src: string, page: string, publicDir: string | undefined): st
  * The first image of a page loads at once, because it can be the largest element on screen. The others load when they
  * come near the screen.
  */
-const serveImages = (imports: string[], page: string, publicDir: string | undefined) =>
+const serveImages = (imports: string[], page: string, publicDir: string | undefined, virtual: boolean) =>
   defineHastPlugin({
     name: "vaporpress:images",
     element: {
@@ -130,7 +131,7 @@ const serveImages = (imports: string[], page: string, publicDir: string | undefi
       visit(node, context) {
         const src = node.properties["src"];
         if (typeof src !== "string" || !isConvertibleImage(src)) return;
-        const file = imageFile(src, page, publicDir);
+        const file = imageFile(src, page, publicDir, virtual);
         if (file === undefined) return;
         if (!existsSync(file)) throw new Error(`${page}: the image "${src}" has no file at ${file}.`);
         const name = `__vaporpressImage${imports.length}`;
@@ -190,7 +191,7 @@ export const compileMarkdown = async (source: string, file: string, options: Mar
     hastPlugins: [
       collectHeadings(options.slugify ?? githubSlug, new Set(options.headingLevels ?? [2, 3]), headings, title),
       ...(options.hastPlugins ?? []),
-      ...(options.images === undefined ? [] : [serveImages(imports, file, options.images.publicDir)]),
+      ...(options.images === undefined ? [] : [serveImages(imports, file, options.images.publicDir, options.virtual === true)]),
       ...(options.highlight === undefined ? [] : [highlightCode(options.highlight)]),
       preserveCode,
     ],
@@ -202,7 +203,7 @@ export const compileMarkdown = async (source: string, file: string, options: Mar
     ...(description === undefined ? {} : { description }),
     frontmatter,
     headings,
-    file: options.root === undefined ? file : relative(options.root, file),
+    ...(options.virtual === true ? {} : { file: options.root === undefined ? file : relative(options.root, file) }),
   };
   const scripts = blocks.filter((block) => block.startsWith("<script"));
   const styles = blocks.filter((block) => block.startsWith("<style"));
