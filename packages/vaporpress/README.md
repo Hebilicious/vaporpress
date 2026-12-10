@@ -23,7 +23,7 @@ pnpm add vaporpress vue@3.6.0-rc.17 vite
 
 `vite` and `vue` are peer dependencies of vaporpress: the framework uses the Vite and the Vue of the site. vaporpress accepts Vite 8.3.8 or a later Vite 8. Vue 3.6 is a release candidate, so `pnpm add vue` without a version installs Vue 3.5, which has no Vapor mode. Install the version of Vue that the patches below apply to.
 
-vaporpress needs Node.js 26 or later. The site also applies the patches of Vue that [Patched dependencies](#patched-dependencies) lists.
+vaporpress needs Node.js 26 or later (with pnpm), or Bun 1.4 or later. The site also applies the patches of Vue that [Patched dependencies](#patched-dependencies) lists.
 
 ### Patched dependencies
 
@@ -35,6 +35,8 @@ patchedDependencies:
   "@vue/runtime-vapor@3.6.0-rc.17": patches/@vue__runtime-vapor@3.6.0-rc.17.patch
   "@vue/server-renderer@3.6.0-rc.17": patches/@vue__server-renderer@3.6.0-rc.17.patch
 ```
+
+With Bun 1.4 or later, use the isolated linker in `bunfig.toml` (`linker = "isolated"`), put the same `patchedDependencies` entries in `package.json`, and run Vite with `bun --bun vite` and `bun --bun vite build`.
 
 - [`@vue__runtime-vapor@3.6.0-rc.17.patch`](https://github.com/Hebilicious/vaporpress/blob/main/patches/@vue__runtime-vapor@3.6.0-rc.17.patch): `defineVaporAsyncComponent` marks its `useId` boundary in `setup()`, and hydration runs that `setup()` only when the loader resolves. So in the browser, the `useId` counter moves in the order that the loaders resolve, and an id in an async component can differ from the id in the HTML of the server. The patch marks the boundary when hydration starts, and in `setup()` only when the component does not hydrate. It changes `dist/runtime-vapor.esm-bundler.js`, the build that Vite bundles for the browser. The [reproduction](https://github.com/Hebilicious/vue-vapor-async-useid-repro) shows the bug. Vue tracks it in [issue 16537](https://github.com/vuejs/core/issues/16537), and [pull request 16538](https://github.com/vuejs/core/pull/16538) fixes it.
 - [`@vue__server-renderer@3.6.0-rc.17.patch`](https://github.com/Hebilicious/vaporpress/blob/main/patches/@vue__server-renderer@3.6.0-rc.17.patch): `ssrGetDirectiveProps` calls `getSSRProps` only when a directive is not a function. A Vapor directive is always a function, so the server skips the SSR props of such a directive. The patch calls `getSSRProps` on each directive that has it. The [reproduction](https://github.com/Hebilicious/vue-vapor-ssr-directive-repro) shows the bug, and [pull request 4](https://github.com/Hebilicious/core/pull/4) proposes the fix.

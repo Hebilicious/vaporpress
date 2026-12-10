@@ -11,7 +11,7 @@ export default defineConfig(({ mode }) => ({
   plugins: vaporpress({
     root,
     app: "src/app.ts",
-    exclude: ["draft.md"],
+    exclude: ["draft.md", "drafts/**"],
     extraPages: () => [{ path: "/more/outside", file: fileURLToPath(new URL("content/outside.md", import.meta.url)) }],
     search: true,
     preload: (page) => (page.frontmatter["toc"] === true ? ["src/Toc.vue"] : []),
