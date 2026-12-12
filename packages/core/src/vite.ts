@@ -384,10 +384,12 @@ export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (opti
         return { code: leanTemplates(code, slotComponents), map: null };
       },
     },
-    async hotUpdate({ file, server }) {
+    async hotUpdate({ file, server, type, read }) {
       const target = resolve(file);
       if (!watchedFiles.has(target)) return undefined;
       if (this.environment.name === "client" && routeRoot !== undefined) {
+        // Vite can receive a change between truncation and the write. Its reader handles that gap.
+        if (type === "update") await read();
         const previous = await readExtraPages();
         extraPages = undefined;
         const pages = await readExtraPages();
