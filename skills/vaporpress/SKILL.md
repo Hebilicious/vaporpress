@@ -15,7 +15,7 @@ Each tarball has its README: `node_modules/vaporpress/README.md`, `node_modules/
 
 - **Read the README of `vaporpress` in full before the first change.** The steps below link to its sections and do not repeat them.
 - **Do not hunt for a theme or a config file.** vaporpress has no theme and no command of its own. The site writes its own layout, and `vite.config.ts` is the only configuration.
-- **Use pnpm.** The site must patch Vue with `patchedDependencies`, and that is a setting of pnpm.
+- **Use pnpm or Bun 1.4+.** The site must patch Vue with `patchedDependencies` (see step 5 below).
 - **Install one Vite and one Vue, in the site itself.** The framework gives Vite environments and module runners to the dev server of the site. A second copy of Vite makes each page fail with HTTP 500 in the dev server. Check `pnpm why vite` when the dev server fails.
 - **Give `site` from the first build,** and give each page a title and a description. Turn on `siteFiles({ strict: true })` so that the build fails on a page with no title or no description, as [Site files](#6-site-files) tells.
 - **Keep the acidcat plugin on.** It needs no configuration. Turn it off only when the user asks.
@@ -47,6 +47,8 @@ Each tarball has its README: `node_modules/vaporpress/README.md`, `node_modules/
    ```
 
    The paths are relative to the workspace root. pnpm may add a new release of a package to `minimumReleaseAgeExclude` by itself. Keep these entries.
+
+   For Bun 1.4+, put `linker = "isolated"` under `[install]` in `bunfig.toml`, put the same `patchedDependencies` entries in `package.json`, and run `bun --bun vite` and `bun --bun vite build`.
 
 6. Install the packages in the folder of the site:
 

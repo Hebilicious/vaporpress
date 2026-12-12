@@ -96,6 +96,8 @@ describe("the static build", () => {
     assert.match(outside, /<h1 id="a-page-from-another-folder">A page from another folder<\/h1>/);
     chunkOf(outside);
     await assert.rejects(readDist("draft/index.html"), "An excluded file is not a page.");
+    await assert.rejects(readDist("drafts/nested/index.html"), "An excluded nested file is not a page.");
+    assert.doesNotMatch(await readDist(".vite/manifest.json"), /draft\.md|drafts\/nested\.md/, "Excluded files emit no lean chunk.");
   });
 
   test("names the lean chunk of each page, which leaves its static HTML to the DOM", async () => {

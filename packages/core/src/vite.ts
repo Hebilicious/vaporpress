@@ -1,7 +1,7 @@
 import { globSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { dirname, extname, join, relative, resolve } from "node:path";
+import { dirname, extname, join, matchesGlob, relative, resolve } from "node:path";
 import { buffer } from "node:stream/consumers";
 import { fileURLToPath } from "node:url";
 import vue from "@vitejs/plugin-vue";
@@ -253,7 +253,10 @@ export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (opti
     },
     async buildStart() {
       if (this.environment.name !== "client" || this.environment.mode !== "build") return;
-      const files = [...globSync("**/*.{md,vue}", { cwd: pagesDir, exclude: [...(options.exclude ?? [])] }).map((file) => join(pagesDir, file)), ...(await readExtraPages()).map((page) => page.file)];
+      const excluded = options.exclude ?? [];
+      const isExcluded = (file: string): boolean => excluded.some((pattern) => matchesGlob(file, pattern));
+      const pageFiles = globSync("**/*.{md,vue}", { cwd: pagesDir }).filter((file) => !isExcluded(file));
+      const files = [...pageFiles.map((file) => join(pagesDir, file)), ...(await readExtraPages()).map((page) => page.file)];
       for (const file of files) this.emitFile({ type: "chunk", id: `${file}${leanQuery}`, preserveSignature: "exports-only" });
     },
     transform: {
