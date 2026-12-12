@@ -1,6 +1,6 @@
 import { nextTick } from "vue";
 import type { Router } from "vue-router";
-import { notFoundRoute } from "./router.ts";
+import { notFoundRoute, scrollToHash } from "./router.ts";
 
 /** The path, query and hash of a link to a page of the site, or `undefined` when the browser must follow the link itself. */
 export const pageHref = (router: Router, anchor: HTMLAnchorElement): string | undefined => {
@@ -43,7 +43,7 @@ export const interceptLinks = (router: Router): void => {
     const url = new URL(href, location.href);
     const samePage = url.pathname === location.pathname && url.search === location.search;
     if (samePage && url.hash === location.hash) {
-      document.getElementById(decodeURIComponent(url.hash.slice(1)))?.scrollIntoView();
+      scrollToHash(decodeURIComponent(url.hash));
       focusHash(url.hash);
       return;
     }
