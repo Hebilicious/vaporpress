@@ -1,6 +1,6 @@
 {
-  "packages/core": "0.6.1",
-  "packages/acidcat": "0.6.1",
-  "packages/vaporpress": "0.6.1",
-  "packages/cloudflare": "0.6.1"
+  "packages/core": "0.6.2",
+  "packages/acidcat": "0.6.2",
+  "packages/vaporpress": "0.6.2",
+  "packages/cloudflare": "0.6.2"
 }
