@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.7.0](https://github.com/Hebilicious/vaporpress/compare/vaporpress@0.6.2...vaporpress@0.7.0) (2026-12-12)
+
+
+### Features
+
+* **core:** support virtual pages and plugin pages ([#42](https://github.com/Hebilicious/vaporpress/issues/42)) ([b4d935c](https://github.com/Hebilicious/vaporpress/commit/b4d935c1d40c7df8ed77591c1ace0f650745471b))
+
+
+### Bug Fixes
+
+* **core:** filter excluded page globs after globSync and document Bun install ([#43](https://github.com/Hebilicious/vaporpress/issues/43)) ([d202541](https://github.com/Hebilicious/vaporpress/commit/d202541c62e6955262e4d72e2d9e7a397f25150b))
+
 ## [0.6.2](https://github.com/Hebilicious/vaporpress/compare/vaporpress@0.6.1...vaporpress@0.6.2) (2026-12-12)
 
 
