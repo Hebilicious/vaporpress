@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.2](https://github.com/Hebilicious/vaporpress/compare/vaporpress@0.6.1...vaporpress@0.6.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* **router:** respect scroll padding on heading links ([#44](https://github.com/Hebilicious/vaporpress/issues/44)) ([6ef248f](https://github.com/Hebilicious/vaporpress/commit/6ef248f24251af18a3424b528cdae561a096b68e))
+
 ## [0.6.1](https://github.com/Hebilicious/vaporpress/compare/vaporpress@0.6.0...vaporpress@0.6.1) (2026-12-08)
 
 
