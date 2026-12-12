@@ -31,6 +31,9 @@ after(async () => {
 
 describe("virtual pages and plugin pages, in the build", () => {
   test("prerenders virtual Markdown and virtual component pages with lean chunks, site files, and custom Markdown", async () => {
+    assert.match(await readFile(join(dist, "index.html"), "utf8"), /<title>Home \| Virtual Fixture<\/title>/);
+    assert.match(await readFile(join(dist, "index/index.html"), "utf8"), /<title>Directory \| Virtual Fixture<\/title>/);
+    assert.notDeepEqual(await readFile(join(dist, "og/index.png")), await readFile(join(dist, "og.png")));
     const mdHtml = await readFile(join(dist, "virtual/md/index.html"), "utf8");
     assert.ok(mdHtml.includes("<title>Virtual Markdown | Virtual Fixture</title>"));
     assert.ok(mdHtml.includes("Source: initial-value"));
@@ -74,6 +77,7 @@ describe("virtual pages and plugin pages, in the build", () => {
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(`${origin}/virtual/component/`);
     assert.equal(await page.textContent(".summary"), "Operations: 3");
+    assert.equal(await page.textContent("article h1"), "MountService </script>");
     await page.click(".counter");
     assert.equal(await page.textContent(".counter"), "Clicks: 1");
 

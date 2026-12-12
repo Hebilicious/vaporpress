@@ -8,6 +8,7 @@ import vue from "@vitejs/plugin-vue";
 import type { Options as VueOptions } from "@vitejs/plugin-vue";
 import { isRunnableDevEnvironment } from "vite";
 import type { DevEnvironment, Plugin, PluginOption, ViteBuilder } from "vite";
+import type { EditableTreeNode } from "vue-router/unplugin";
 import vueRouter from "vue-router/vite";
 import { dataPlugin } from "./data.ts";
 import { routerWithoutGlobalComponents } from "./router-components.ts";
@@ -95,7 +96,7 @@ const normalizePagePath = (path: string): string => {
 
 const virtualPageSlug = (path: string): string => {
   const trimmed = trimSlashes(path);
-  return trimmed === "" ? "index" : trimmed.replaceAll(/[^A-Za-z0-9/-]/g, (char) => `_x${(char.codePointAt(0) ?? 0).toString(16)}_`);
+  return trimmed === "" ? "_root" : trimmed.replaceAll(/[^A-Za-z0-9/-]/g, (char) => `_x${(char.codePointAt(0) ?? 0).toString(16)}_`);
 };
 
 const resolveComponent = (siteRoot: string, component: string): string => {
@@ -103,6 +104,8 @@ const resolveComponent = (siteRoot: string, component: string): string => {
   const candidate = resolve(siteRoot, component);
   return existsSync(candidate) ? candidate : component;
 };
+
+const scriptJson = (value: unknown): string => JSON.stringify(value).replaceAll("<", "\\u003c");
 
 const componentPageSfc = (component: string, props: Readonly<Record<string, unknown>> | undefined, page: VirtualPageData): string => {
   const data: Omit<PageData, "path"> = {
@@ -114,8 +117,8 @@ const componentPageSfc = (component: string, props: Readonly<Record<string, unkn
   };
   const hasProps = props !== undefined && Object.keys(props).length > 0;
   return [
-    `<script>\nexport default { __page: ${JSON.stringify(data)} }\n</script>`,
-    `<script setup vapor>\nimport Page from ${JSON.stringify(component)};${hasProps ? `\nconst props = ${JSON.stringify(props)};` : ""}\n</script>`,
+    `<script>\nexport default { __page: ${scriptJson(data)} }\n</script>`,
+    `<script setup vapor>\nimport Page from ${scriptJson(component)};${hasProps ? `\nconst props = ${scriptJson(props)};` : ""}\n</script>`,
     `<template><Page${hasProps ? ' v-bind="props"' : ""} /></template>`,
   ].join("\n");
 };
@@ -273,6 +276,18 @@ export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (opti
     return extraPages;
   };
 
+  let routeRoot: EditableTreeNode | undefined;
+  let extraRoutes: EditableTreeNode[] = [];
+  const insertPages = (root: EditableTreeNode, pages: readonly ResolvedExtraPage[]): void => {
+    for (const route of extraRoutes) route.delete();
+    extraRoutes = pages.map(({ path, moduleId }) => {
+      // Vue Router treats the segment "index" as the home page.
+      const route = root.insert(path === "/index" ? "index/" : path.slice(1), moduleId);
+      route.path = path;
+      return route;
+    });
+  };
+
   const markdown: Plugin = {
     name: "vaporpress:markdown",
     enforce: "pre",
@@ -372,9 +387,21 @@ export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (opti
     async hotUpdate({ file, server }) {
       const target = resolve(file);
       if (!watchedFiles.has(target)) return undefined;
-      if (this.environment.name === "client") extraPages = undefined;
-      await readExtraPages();
-      if (watchedFiles.size > 0) server.watcher.add([...watchedFiles]);
+      if (this.environment.name === "client" && routeRoot !== undefined) {
+        const previous = await readExtraPages();
+        extraPages = undefined;
+        const pages = await readExtraPages();
+        if (watchedFiles.size > 0) server.watcher.add([...watchedFiles]);
+        if (pages.length !== previous.length || pages.some((page, i) => page.path !== previous[i]?.path || page.moduleId !== previous[i]?.moduleId)) {
+          insertPages(routeRoot, pages);
+          for (const environment of Object.values(server.environments)) {
+            environment.moduleGraph.invalidateAll();
+            if (isRunnableDevEnvironment(environment)) environment.runner.clearCache();
+          }
+          server.ws.send({ type: "full-reload" });
+          return [];
+        }
+      }
       const modules = [...virtualPages.values()]
         .filter((entry) => entry.watch?.includes(target) === true)
         .flatMap((entry) => {
@@ -384,7 +411,7 @@ export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (opti
       if (this.environment.name === "ssr" && isRunnableDevEnvironment(this.environment)) this.environment.runner.clearCache();
       return modules.length > 0 ? modules : undefined;
     },
-    configureServer(server) {
+    async configureServer(server) {
       const loadServerEntry = async () => {
         const entry: unknown = await runnerImport(server.environments["ssr"], serverEntry);
         if (!isServerEntry(entry)) throw new Error("The server entry does not export paths and render.");
@@ -397,14 +424,10 @@ export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (opti
         return devFiles;
       };
       const worker = server.environments["worker"];
-      const watchVirtual = async (): Promise<void> => {
-        await readExtraPages();
-        if (watchedFiles.size > 0) server.watcher.add([...watchedFiles]);
-      };
-      void watchVirtual();
-      server.watcher.on("all", (_event, changed) => {
+      await readExtraPages();
+      if (watchedFiles.size > 0) server.watcher.add([...watchedFiles]);
+      server.watcher.on("all", () => {
         devFiles = undefined;
-        if (watchedFiles.has(resolve(changed))) extraPages = undefined;
         if (worker === undefined || !isRunnableDevEnvironment(worker)) return;
         worker.moduleGraph.invalidateAll();
         worker.runner.clearCache();
@@ -493,7 +516,8 @@ export const createVaporpress = (defaults: readonly VaporpressPlugin[]) => (opti
       extensions: [".vue", ".md"],
       dts: false,
       async beforeWriteFiles(rootRoute) {
-        for (const page of await readExtraPages()) rootRoute.insert(page.path.replace(/^\//, ""), page.moduleId);
+        routeRoot = rootRoute;
+        insertPages(rootRoute, await readExtraPages());
       },
       extendRoute(route) {
         const component = route.components.get("default");

@@ -12,7 +12,7 @@ export type PageImage = (page: PageData) => CardImage | undefined;
 
 const pagePath = (path: string): string => (path.endsWith("/") ? path : `${path}/`);
 
-export const cardPath = (url: string): string => (url === "/" ? "/og/index.png" : `/og${url.slice(0, -1)}.png`);
+export const cardPath = (url: string): string => (url === "/" ? "/og/index.png" : url === "/index/" ? "/og.png" : `/og${url.slice(0, -1)}.png`);
 
 const frontmatterImage = (page: PageData): CardImage | undefined => {
   const image = page.frontmatter["image"];
