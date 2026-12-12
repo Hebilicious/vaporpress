@@ -8,11 +8,16 @@ import type { SiteDefinition } from "./site.ts";
 
 export const notFoundRoute = "vaporpress:not-found";
 
+export const scrollToHash = (hash: string): void => {
+  document.getElementById(hash.slice(1))?.scrollIntoView();
+};
+
 const defaultScroll: RouterScrollBehavior = (to, from, savedPosition) => {
   if (to.path === from.path && to.hash === from.hash) return false;
   if (savedPosition !== null) return savedPosition;
-  if (to.hash !== "") return { el: decodeURIComponent(to.hash), top: 0 };
-  return { top: 0 };
+  if (to.hash === "") return { top: 0 };
+  scrollToHash(to.hash);
+  return false;
 };
 
 const findNotFound = (routes: readonly RouteRecordRaw[]): RouteRecordRaw | undefined => routes.find((route) => route.path === "/404");

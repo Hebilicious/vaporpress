@@ -372,13 +372,16 @@ describe("in the browser", () => {
     await page.waitForSelector("#section-12");
     await page.evaluate(() => {
       const link = document.createElement("a");
+      document.documentElement.style.scrollPaddingTop = "88px";
       link.href = "/guide/long/#section-9";
       link.id = "hash-link";
       link.textContent = "Section 9";
       document.body.prepend(link);
     });
     await page.click("#hash-link");
-    await page.waitForFunction(() => Math.abs(document.querySelector("#section-9")?.getBoundingClientRect().top ?? -1) < 2);
+    await page.waitForFunction(() => document.activeElement?.id === "section-9");
+    const top = await page.locator("#section-9").evaluate((heading) => heading.getBoundingClientRect().top);
+    assert.ok(Math.abs(top - 88) < 2, `Expected the heading at 88px, got ${top}px.`);
     assert.deepEqual(problems, []);
     await page.close();
   });

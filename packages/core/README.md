@@ -1,6 +1,6 @@
 # @vaporpress/core
 
-The framework of vaporpress, with no default plugins. A site installs `vaporpress`, which is this package with the default plugins of vaporpress turned on. [`packages/vaporpress/README.md`](../vaporpress/README.md) tells how to make a site.
+The framework of vaporpress, with no default plugins. A site installs `vaporpress`, which is this package with the default plugins of vaporpress turned on. [`packages/vaporpress/README.md`](../vaporpress/README.md) tells how to make a site. For links to headings in a plugin, see [Page changes](../vaporpress/README.md#page-changes).
 
 This document is for the authors of plugins and of adapters. A plugin or an adapter installs the package from npm:
 
