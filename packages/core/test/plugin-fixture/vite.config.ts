@@ -35,9 +35,12 @@ const site = "https://plugins.test";
 const redCard = () => '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="315"><rect width="600" height="315" fill="#ff0000"/></svg>';
 
 const notAFunction = fileURLToPath(new URL("src/not-a-function.ts", import.meta.url));
+const inter400 = fileURLToPath(import.meta.resolve("@fontsource/inter/files/inter-latin-400-normal.woff2"));
+const inter700 = fileURLToPath(import.meta.resolve("@fontsource/inter/files/inter-latin-700-normal.woff2"));
 
 const sitePlugins = {
   custom: [siteFiles({ card: redCard, image: "src/card-image.ts" })],
+  fonts: [siteFiles({ fonts: [inter400, inter700] })],
   "no-enhance-function": [definePlugin({ name: "no-enhance-function", enhance: notAFunction })],
   "no-head-function": [definePlugin({ name: "no-head-function", head: notAFunction })],
   strict: [siteFiles({ strict: true })],

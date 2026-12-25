@@ -314,7 +314,8 @@ To give options to the plugin, give a new instance of it to `plugins`. The plugi
 
 | Option | Default | Use |
 | --- | --- | --- |
-| `card({ page, name })` | a dark card with the name of the site, the title and the description of the page | Returns the SVG of the social card of a page. `name` is the title of the homepage |
+| `card({ page, name })` | a dark card with the name of the site, the title and the description of the page | Returns the SVG of the social card of a page. `name` is the title of the homepage. The default card omits `name` when the title of the page equals `name` |
+| `fonts` | none | Font files (paths relative to the root of Vite, or absolute) or `Uint8Array` buffers in TTF, OTF or WOFF2 format for rendering social cards. See [Social cards](#social-cards) |
 | `cards` | `true` | With `false`, the build renders no social card, and a page with no other image has no image tags. See [Social cards](#social-cards) |
 | `image` | none | A module, relative to the root of Vite, that gives the image and the alt text of the social card of a page. See [Social cards](#social-cards) |
 | `contentSignal` | none | The values of the `Content-Signal` line of `robots.txt`, such as `{ search: true, "ai-input": true, "ai-train": false }` |
@@ -354,15 +355,16 @@ With `site`, the plugin adds these elements to the head of the HTML of each page
 | `<link rel="canonical">`, `og:url` | The absolute URL of the page. For the 404 page, it is `/404`, the URL of the page itself, and not the URL that has no page |
 | `og:title`, `og:description` | The title and the description of the page. A page with no description has no `og:description` |
 | `og:image`, `twitter:image` | The absolute URL of the image of the page: `image` in its frontmatter, the image of the `image` module, or its social card. The 404 page has no social card. A page with no image has none of the image elements |
-| `og:image:alt`, `twitter:image:alt` | The alt text of the image of the `image` module |
+| `og:image:width`, `og:image:height` | `1200` and `630`, for a generated social card |
+| `og:image:alt`, `twitter:image:alt` | The alt text of the image of the `image` module, or for a generated social card the title and the description of the page (`<title> — <description>`, or `<title>` when the page has no description) |
 | `og:type` | `website` |
 | `twitter:card` | `summary_large_image`, for a page with an image |
 
-When `head(page)` of the site gives an element with the same `rel`, `property` or `name`, the plugin does not add its own.
+When `head(page)` of the site gives an element with the same `rel`, `property` or `name`, the plugin does not add its own. When `head(page)` gives `og:image`, the plugin also omits `og:image:width`, `og:image:height` and `og:image:alt` (and omits `twitter:image:alt` when `head(page)` gives `twitter:image`).
 
 ### Social cards
 
-The build renders the card of each page from an SVG with [sharp](https://sharp.pixelplumbing.com). It renders the card of a page only when the `content` of the `og:image` or the `twitter:image` element of the page points to the card. Other text in the head that names the card does not count. So a page gets no card when another image replaces it in both elements:
+The build renders the card of each page from an SVG. It renders the card of a page only when the `content` of the `og:image` or the `twitter:image` element of the page points to the card. Other text in the head that names the card does not count. So a page gets no card when another image replaces it in both elements:
 
 - `image` in the frontmatter of the page. Its `og:image` is the URL of that image, relative to `site`.
 - An image from the `image` module.
@@ -370,19 +372,25 @@ The build renders the card of each page from an SVG with [sharp](https://sharp.p
 
 When `head(page)` of the site gives only `og:image`, the plugin adds `twitter:image` with the URL of the card, so the build still renders the card. Give `twitter:image` too, or turn the cards off, to get no card.
 
-The cards go to `node_modules/.vaporpress/og/`, under a name from the content of the SVG, so a second build renders only the cards that changed.
+The cards go to `node_modules/.vaporpress/og/`, under a name from the content of the SVG and the fonts, so a second build renders only the cards that changed.
 
-The text of a card uses the fonts of the system, through the generic family `sans-serif`. To use the font of the site, give a `card` function whose SVG names the font in `font-family`, and install the font on the machine that builds the site:
+With no `fonts` option, the build renders the SVG with [sharp](https://sharp.pixelplumbing.com) and the fonts of the system, through the generic family `sans-serif`. To render cards with the fonts of the site, pass TTF, OTF or WOFF2 files (relative to the root of Vite, or absolute) or `Uint8Array` buffers to `fonts`:
 
 ```ts
+import { fileURLToPath } from "node:url";
+
 const escape = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
 siteFiles({
-  card: ({ page, name }) => `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#fff"/><text x="80" y="300" font-family="Inter" font-size="64">${escape(page.title)}</text><text x="80" y="560" font-size="32">${escape(name)}</text></svg>`,
+  fonts: [
+    fileURLToPath(import.meta.resolve("@fontsource/inter/files/inter-latin-400-normal.woff2")),
+    fileURLToPath(import.meta.resolve("@fontsource/inter/files/inter-latin-700-normal.woff2")),
+  ],
+  card: ({ page, name }) => `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#fff"/><text x="80" y="300" font-family="Inter" font-size="64" font-weight="700">${escape(page.title)}</text><text x="80" y="560" font-family="Inter" font-size="32">${escape(name)}</text></svg>`,
 });
 ```
 
-The SVG is XML, so escape the text that it takes from the page. The build resizes an SVG of another size to 1200 by 630 pixels.
+With `fonts`, the build renders the SVG with `@resvg/resvg-js` and loads only those fonts, so cards render the same on a local machine, in CI and in Cloudflare Workers Builds without installing system fonts. Pass one static font file for each weight (such as regular and bold), because `@resvg/resvg-js` renders a variable font at its default weight. The default card maps `sans-serif` to the first font in `fonts`, and omits `name` when the title of the page equals the title of the homepage. The SVG is XML, so escape the text that it takes from the page. The build resizes an SVG of another size to 1200 by 630 pixels.
 
 To give an image of your own to a group of pages, such as one image for each section of the site, write a module whose default export takes a page and returns `{ src, alt }`, or `undefined` for the card of the plugin. `src` is relative to `site`, or absolute. The head of the page then has `og:image`, `og:image:alt`, `twitter:image` and `twitter:image:alt`. The module runs on the server and in the browser, as the other elements of the head:
 

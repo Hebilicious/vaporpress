@@ -17,6 +17,7 @@
     "node": ">=26"
   },
   "dependencies": {
+    "@resvg/resvg-js": "catalog:",
     "@vitejs/plugin-vue": "catalog:",
     "@vue/compiler-sfc": "catalog:",
     "esbuild": "catalog:",
@@ -28,9 +29,11 @@
     "satteri": "catalog:",
     "sharp": "catalog:",
     "vue-router": "catalog:",
+    "woff2-encoder": "catalog:",
     "yaml": "catalog:"
   },
   "devDependencies": {
+    "@fontsource/inter": "catalog:",
     "@types/hast": "catalog:",
     "@types/node": "catalog:",
     "playwright": "catalog:",
