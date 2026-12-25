@@ -91,6 +91,7 @@ describe("the site-files plugin", () => {
   before(async () => {
     await rm(join(fixture, "node_modules/.vaporpress/og"), { recursive: true, force: true });
     await build("custom");
+    await build("fonts");
     await build("off");
     await build("images");
     strictBuild = build("strict");
@@ -114,12 +115,20 @@ describe("the site-files plugin", () => {
       `<meta property="og:url" content="${site}/other/" data-page-head>`,
       '<meta property="og:title" content="Other" data-page-head>',
       `<meta property="og:image" content="${site}/og/other.png" data-page-head>`,
+      '<meta property="og:image:width" content="1200" data-page-head>',
+      '<meta property="og:image:height" content="630" data-page-head>',
+      '<meta property="og:image:alt" content="Other" data-page-head>',
       `<meta name="twitter:image" content="${site}/og/other.png" data-page-head>`,
+      '<meta name="twitter:image:alt" content="Other" data-page-head>',
     ]) assert.ok(other.includes(tag), tag);
     assert.equal(other.match(/property="og:type"/g)?.length, 1, "The og:type of the site wins.");
+    const guide = await readDist("production", "guide/index.html");
+    assert.ok(guide.includes('<meta property="og:image:alt" content="Guide — How to use the plugin fixture." data-page-head>'));
+    assert.ok(guide.includes('<meta name="twitter:image:alt" content="Guide — How to use the plugin fixture." data-page-head>'));
     const home = await readDist("production", "index.html");
     assert.ok(home.includes('<meta property="og:description" content="The home of the plugin fixture." data-page-head>'));
     assert.ok(home.includes(`<meta property="og:image" content="${site}/home-card.png" data-page-head>`), "The image of the frontmatter wins.");
+    assert.doesNotMatch(home, /og:image:width|og:image:height/);
   });
 
   test("gives the 404 page the canonical link and the Open Graph tags of its own URL, and no social card", async () => {
@@ -143,6 +152,10 @@ describe("the site-files plugin", () => {
       const { dominant } = await sharp(join(fixture, "dist/custom/og", file)).stats();
       assert.ok(dominant.r > 200 && dominant.g < 50 && dominant.b < 50, `The card ${file} of the custom build is the red card of the template.`);
     }
+    const fontCard = sharp(join(fixture, "dist/fonts/og/other.png"));
+    const fontMeta = await fontCard.metadata();
+    assert.deepEqual([fontMeta.format, fontMeta.width, fontMeta.height], ["png", 1200, 630]);
+    assert.ok((await fontCard.stats()).channels.some((channel) => channel.stdev > 0), "The bundled-font card renders text pixels.");
   });
 
   test("gives a page the image and the alt text of the image module, and no card and no image tags to a page with no image when the cards are off", async () => {
@@ -154,6 +167,7 @@ describe("the site-files plugin", () => {
       `<meta name="twitter:image" content="${site}/og/section.jpg" data-page-head>`,
       '<meta name="twitter:image:alt" content="The card of the section." data-page-head>',
     ]) assert.ok(section.includes(tag), tag);
+    assert.doesNotMatch(section, /og:image:width|og:image:height/);
     const other = await readDist("images", "other/index.html");
     assert.ok(other.includes(`<link rel="canonical" href="${site}/other/" data-page-head>`));
     assert.doesNotMatch(other, /og:image|twitter:/);

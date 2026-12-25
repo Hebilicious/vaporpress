@@ -146,6 +146,10 @@ if (served["page"] !== 200 || served["llms"] !== 200 || !stringMember(served, "b
 const expected: readonly (readonly [string, string])[] = [
   ["dist/index.html", "Count: 3"],
   ["dist/index.html", '<meta property="og:image" content="https://npm-install.test/og/index.png" data-page-head>'],
+  ["dist/index.html", '<meta property="og:image:width" content="1200" data-page-head>'],
+  ["dist/index.html", '<meta property="og:image:height" content="630" data-page-head>'],
+  ["dist/index.html", '<meta property="og:image:alt" content="Installed" data-page-head>'],
+  ["dist/index.html", '<meta name="twitter:image:alt" content="Installed" data-page-head>'],
   ["dist/llms.txt", "Installed"],
   ["dist/sitemap-0.xml", "<loc>https://npm-install.test/</loc>"],
   ["dist/og/index.png", "PNG"],

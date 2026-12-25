@@ -1,26 +1,22 @@
-import { createHash, randomUUID } from "node:crypto";
-import { existsSync, globSync } from "node:fs";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { globSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import sharp from "sharp";
 import { markdownToMdast } from "satteri";
 import type { Logger } from "vite";
-import type { PageData } from "./page.ts";
 import { descriptionQuote, pageMarkdown } from "./page-markdown.ts";
 import { definePlugin } from "./plugin.ts";
 import type { PluginFile, RenderedPage, VaporpressPlugin } from "./plugin.ts";
 import { cardPath } from "./site-head.ts";
+import { defaultCard, escapeXml, prepareCardFonts, renderCard } from "./social-card.ts";
+import type { CardInput } from "./social-card.ts";
 
-export interface CardInput {
-  readonly page: PageData;
-  /** The name of the site: the title of the homepage. */
-  readonly name: string;
-}
+export type { CardInput } from "./social-card.ts";
 
 export interface SiteFilesOptions {
   /** Returns the SVG of the social card of a page, 1200 by 630 pixels. */
   readonly card?: (input: CardInput) => string;
+  /** Font files (paths relative to the root of Vite, or absolute) or font buffers (TTF, OTF or WOFF2) for rendering social cards. */
+  readonly fonts?: readonly (string | Uint8Array)[];
   /** Renders a social card for each page that has no other image. With `false`, a page with no other image has no image tags. */
   readonly cards?: boolean;
   /** A module, relative to the root of Vite, whose default export is a `PageImage`: it gives the image and the alt text of the social card of a page. */
@@ -33,11 +29,9 @@ export interface SiteFilesOptions {
   readonly strict?: boolean;
 }
 
-// The npm package runs this module from dist/, and Vite compiles the head module from the sources in src/.
+// Node runs this module from dist/ in the npm package, while Vite compiles the head module from src/.
 const headSource = fileURLToPath(new URL("../src/site-head.ts", import.meta.url));
 const headModule = "virtual:vaporpress/site-files-head";
-const cardWidth = 1200;
-const cardHeight = 630;
 const sitemapSize = 50_000;
 
 const headModuleCode = (cards: boolean, imageModule: string | undefined): string =>
@@ -48,47 +42,6 @@ const headModuleCode = (cards: boolean, imageModule: string | undefined): string
       : [`import image from ${JSON.stringify(imageModule)};`, 'if (typeof image !== "function") throw new Error("The image module of site-files has no function as its default export.");']),
     `export default siteHead(${JSON.stringify(cards)}, image);`,
   ].join("\n");
-
-const escapeXml = (text: string): string => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
-
-const wrap = (text: string, width: number, lines: number): string[] => {
-  const wrapped: string[] = [];
-  for (const word of text.split(/\s+/).filter((part) => part !== "")) {
-    const last = wrapped.at(-1);
-    if (last !== undefined && last.length + word.length < width) wrapped[wrapped.length - 1] = `${last} ${word}`;
-    else wrapped.push(word);
-  }
-  return wrapped.length > lines ? [...wrapped.slice(0, lines - 1), `${wrapped[lines - 1] ?? ""}…`] : wrapped;
-};
-
-const textLines = (lines: readonly string[], y: number, size: number): string =>
-  lines.map((line, index) => `<tspan x="80" y="${y + index * size * 1.25}">${escapeXml(line)}</tspan>`).join("");
-
-const defaultCard = ({ page, name }: CardInput): string => {
-  const title = wrap(page.title === "" ? name : page.title, 28, 3);
-  const description = wrap(page.description ?? "", 52, 3);
-  return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${cardWidth}" height="${cardHeight}" viewBox="0 0 ${cardWidth} ${cardHeight}">`,
-    `<rect width="${cardWidth}" height="${cardHeight}" fill="#0f172a"/>`,
-    `<g font-family="sans-serif" fill="#f8fafc">`,
-    `<text font-size="32" fill="#94a3b8">${textLines([name], 110, 32)}</text>`,
-    `<text font-size="64" font-weight="bold">${textLines(title, 230, 64)}</text>`,
-    `<text font-size="32" fill="#cbd5e1">${textLines(description, 230 + title.length * 80 + 40, 32)}</text>`,
-    "</g></svg>",
-  ].join("");
-};
-
-const renderCard = async (svg: string, cacheDir: string): Promise<Uint8Array> => {
-  const file = join(cacheDir, `${createHash("sha256").update(svg).digest("base64url").slice(0, 16)}.png`);
-  if (existsSync(file)) return readFile(file);
-  const png = await sharp(Buffer.from(svg)).resize(cardWidth, cardHeight).png().toBuffer();
-  await mkdir(cacheDir, { recursive: true });
-  // Two pages, or a dev server and a build, can render the same card at the same time, so each write has its own partial file and the card appears whole or not at all.
-  const partial = `${file}.${randomUUID()}.tmp`;
-  await writeFile(partial, png);
-  await rename(partial, file);
-  return png;
-};
 
 const sitemapFiles = (site: string, pages: readonly RenderedPage[]): PluginFile[] => {
   const urls = pages.map((page) => new URL(page.url, site).href);
@@ -184,17 +137,20 @@ export const siteFiles = (options: SiteFilesOptions = {}): VaporpressPlugin => {
     for (const problem of problems) logger?.warn(problem);
   };
 
-  const cardFiles = (site: string, pages: readonly RenderedPage[]): Promise<PluginFile[]> => {
+  const cardFiles = async (site: string, root: string, pages: readonly RenderedPage[]): Promise<PluginFile[]> => {
+    const usesCard = ({ url, head }: RenderedPage): boolean => imageUrls(head, site).includes(new URL(cardPath(url), site).href);
+    const targets = pages.filter(usesCard);
+    if (targets.length === 0) return [];
     const name = pages.find((page) => page.url === "/")?.page.title ?? "";
     const template = options.card ?? defaultCard;
-    const usesCard = ({ url, head }: RenderedPage): boolean => imageUrls(head, site).includes(new URL(cardPath(url), site).href);
-    return Promise.all(pages.filter(usesCard).map(async ({ url, page }) => ({ path: cardPath(url), content: await renderCard(template({ page, name }), cacheDir) })));
+    const fonts = options.fonts !== undefined && options.fonts.length > 0 ? await prepareCardFonts(options.fonts, root, cacheDir) : undefined;
+    return Promise.all(targets.map(async ({ url, page }) => ({ path: cardPath(url), content: await renderCard(template({ page, name }), cacheDir, fonts) })));
   };
 
   return definePlugin({
     name: "site-files",
     head: headModule,
-    files: async ({ site, pages: rendered, llms }) => {
+    files: async ({ site, root, pages: rendered, llms }) => {
       const pages = rendered.filter((page) => page.url !== "/404");
       if (build) check(site, pages);
       const markdown = pages.map((page) => ({ path: `${page.url}index.md`, content: pageMarkdown(page) }));
@@ -204,7 +160,7 @@ export const siteFiles = (options: SiteFilesOptions = {}): VaporpressPlugin => {
         { path: "/llms-full.txt", content: markdown.map((file) => file.content).join("\n\n---\n\n") },
         ...(inPublic("robots.txt") ? [] : [{ path: "/robots.txt", content: robotsText(site, options.contentSignal) }]),
         ...(site === undefined || inPublic("sitemap*.xml") ? [] : sitemapFiles(site, pages)),
-        ...(site === undefined || !cards ? [] : await cardFiles(site, pages)),
+        ...(site === undefined || !cards ? [] : await cardFiles(site, root, pages)),
       ];
     },
     vite: {
