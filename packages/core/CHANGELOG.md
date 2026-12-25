@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/Hebilicious/vaporpress/compare/@vaporpress/core@0.7.0...@vaporpress/core@0.8.0) (2026-12-25)
+
+
+### Features
+
+* **core:** support bundled fonts, deduplicated home titles, and OG image metadata for social cards ([#49](https://github.com/Hebilicious/vaporpress/issues/49)) ([6bbe1b5](https://github.com/Hebilicious/vaporpress/commit/6bbe1b54e659e1f38aba9cac00fc6a8fe79581b8))
+
 ## [0.7.0](https://github.com/Hebilicious/vaporpress/compare/@vaporpress/core@0.6.2...@vaporpress/core@0.7.0) (2026-12-12)
 
 
