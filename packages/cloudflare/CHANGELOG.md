@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/Hebilicious/vaporpress/compare/@vaporpress/cloudflare@0.7.0...@vaporpress/cloudflare@0.8.0) (2026-12-25)
+
+
+### Miscellaneous Chores
+
+* **@vaporpress/cloudflare:** Synchronize npm versions
+
 ## [0.7.0](https://github.com/Hebilicious/vaporpress/compare/@vaporpress/cloudflare@0.6.2...@vaporpress/cloudflare@0.7.0) (2026-12-12)
 
 
